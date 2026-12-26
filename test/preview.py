@@ -22,6 +22,9 @@ def book_sections(name):
 usool, tawhid = book_sections("USOOL"), book_sections("TAWHID")
 qawaid, nawaqid = book_sections("QAWAID"), book_sections("NAWAQID")
 tuhfa, shurut = book_sections("TUHFA"), book_sections("SHURUT")
+adhkar, bayquni = book_sections("ADHKAR"), book_sections("BAYQUNI")
+ilbiri, ajrumiyya = book_sections("ILBIRI"), book_sections("AJRUMIYYA")
+wasitiyya = book_sections("WASITIYYA")
 assert len(usool) == 12 and len(tawhid) == 67, (len(usool), len(tawhid))
 
 LIGHT = dict(bg=(246,241,227), card=(255,252,244), ink=(28,41,37), muted=(100,108,99),
@@ -34,7 +37,9 @@ NIGHT = dict(bg=(9,23,33), card=(18,40,53), ink=(244,237,219), muted=(176,188,17
 # هوية لونية لكل كتاب كما في MainActivity.BOOK_COLORS (غامق، أفتح)
 BOOK_COLORS = [((8,77,55),(11,92,69)), ((13,47,79),(20,74,116)), ((84,26,40),(116,38,55)),
                ((104,64,9),(128,82,14)), ((59,42,99),(82,61,133)), ((8,74,84),(11,94,106)),
-               ((110,52,26),(143,72,37))]
+               ((110,52,26),(143,72,37)), ((66,76,24),(88,100,34)),
+               ((52,64,78),(72,88,106)), ((92,34,74),(122,48,98)),
+               ((38,52,112),(54,72,148)), ((24,84,48),(34,110,64))]
 ON_BOOK, ON_DESC, ON_AUTHOR = (247,243,227), (236,231,215), (242,214,150)
 def mix(c, t, k): return tuple(round(c[i] + (t[i] - c[i]) * k) for i in range(3))
 def bdeep(pal, b): return mix(BOOK_COLORS[b][0], (0,0,0), .32) if pal is NIGHT else BOOK_COLORS[b][0]
@@ -181,6 +186,8 @@ FEATURED = [
      "كتاب في تحقيق التوحيد الذي هو حق الله على العبيد، وبيان ما يناقضه من الشرك ووسائله، في مدخل و66 بابًا بأدلتها ومسائلها.", None),
 ]
 SERIES = [
+    (7, "الأذكار والآداب", "جمع وترتيب الشيخ د. عبد المحسن القاسم حفظه الله",
+     "أذكار وآداب من الكتاب والسنة لليوم والليلة: الصباح والمساء والنوم والاستيقاظ وغيرها، في 143 بابًا مشكولة كاملة، وهو المستوى التمهيدي يبدأ به طالب العلم.", None),
     (3, "القواعد الأربع", "للإمام محمد بن عبد الوهاب رحمه الله",
      "أربع قواعد من كتاب الله يعرف بها طالب العلم التوحيد والشرك والشفاعة، في مقدمة وأربع قواعد بأدلتها، مشكولة كاملة.", None),
     (4, "نواقض الإسلام", "للإمام محمد بن عبد الوهاب رحمه الله",
@@ -189,6 +196,14 @@ SERIES = [
      "منظومة في تجويد القرآن: أحكام النون الساكنة والتنوين والميم الساكنة والمدود، في 9 أبواب بأبياتها مشكولة كاملة.", None),
     (6, "شروط الصلاة وأركانها وواجباتها", "للإمام محمد بن عبد الوهاب رحمه الله",
      "شروط الصلاة التسعة وأركانها الأربعة عشر وواجباتها الثمانية بأدلتها، في 8 أقسام مشكولة كاملة.", None),
+    (8, "منظومة البيقوني", "في مصطلح الحديث — لعمر بن محمد البيقوني رحمه الله",
+     "منظومة في مصطلح الحديث: الصحيح والحسن والضعيف وأنواع علوم الحديث في أربعة وثلاثين بيتًا مشكولة كاملة.", None),
+    (9, "منظومة الإلبيري", "تائية في الزهد والوعظ — لأبي إسحاق الإلبيري رحمه الله",
+     "تائية في الزهد والوعظ وتذكير النفس بفناء العمر وطلب العلم، بأبياتها مشكولة كاملة.", None),
+    (10, "المقدمة الآجرومية", "في النحو — لابن آجروم الصنهاجي رحمه الله",
+     "متن مختصر في علم النحو: الكلام والإعراب وعلاماته والمرفوعات والمنصوبات والمخفوضات، في 26 بابًا مشكولة كاملة.", None),
+    (11, "العقيدة الواسطية", "لشيخ الإسلام ابن تيمية رحمه الله",
+     "عقيدة أهل السنة والجماعة في الإيمان بالله وأسمائه وصفاته والملائكة والكتب والرسل واليوم الآخر والقدر، في 14 قسمًا مشكولة كاملة.", None),
 ]
 
 def home(pal, fname):
@@ -486,7 +501,7 @@ def series_home(pal, fname):
         y += book_card(d, pal, x, y, w, b, title, author, desc, prog) + int(12 * D)
     # بطاقة بيان السلسلة بحد متقطع
     txt1 = "سلسلة متون مختصرة مرتبة بمستويات متدرجة في العقيدة والحديث والفقه والنحو وغيرها، يحفظها طالب العلم مستوى بعد مستوى."
-    txt2 = "المفعّل الآن سبعة كتب: الأصول الثلاثة، والقواعد الأربع، ونواقض الإسلام، والأربعون النووية، وتحفة الأطفال، وشروط الصلاة، وكتاب التوحيد، وكلها مشكولة. وبقية متون السلسلة بمستوياتها جميعًا تأتي في المراحل التالية إن شاء الله."
+    txt2 = "المفعّل الآن اثنا عشر كتابًا من اثنين وعشرين: الأذكار والآداب، والأصول الثلاثة، والقواعد الأربع، ونواقض الإسلام، والأربعون النووية، وتحفة الأطفال، وشروط الصلاة، وكتاب التوحيد، ومنظومة البيقوني، ومنظومة الإلبيري، والمقدمة الآجرومية، والعقيدة الواسطية، وكلها مشكولة. وبقية متون السلسلة بمستوياتها جميعًا تأتي في المراحل التالية إن شاء الله."
     l1 = wrap(d, txt1, F(AM, 17), w - int(32 * D)); l2 = wrap(d, txt2, F(AB, 17), w - int(32 * D))
     h = int(32 * D) + int(len(l1) * 17 * D * 1.45) + int(6 * D) + int(len(l2) * 17 * D * 1.45)
     if y + h < H:
@@ -503,8 +518,8 @@ def series_home(pal, fname):
     im.save(fname); print(fname, "bottom", y, "/", H)
 
 def all_books(pal, fname):
-    """المكتبة كاملة في صورة طويلة: الكتب السبعة بألوانها معًا للمقارنة."""
-    TH = 4300
+    """المكتبة كاملة في صورة طويلة: الكتب الاثنا عشر بألوانها معًا للمقارنة."""
+    TH = 7200
     im = Image.new("RGB", (W, TH), pal["bg"]); d = ImageDraw.Draw(im, "RGBA")
     y = header(d, pal, "مكتبتي الإسلامية", "متون طالب العلم دون إنترنت، وصوت الأربعين من مصدره الرسمي",
                "الليلي" if pal is LIGHT else "النهاري")
@@ -524,15 +539,15 @@ def all_books(pal, fname):
 
 
 out = Path.home() / "workspace/your_files"
-home(LIGHT, out / "Maktabati-Preview-Home-1.7.png")
-featured_home(LIGHT, out / "Maktabati-Preview-Featured-1.7.png")
-series_home(LIGHT, out / "Maktabati-Preview-Series-1.7.png")
-home(NIGHT, out / "Maktabati-Preview-Home-Night-1.7.png")
-all_books(LIGHT, out / "Maktabati-Preview-AllBooks-1.7.png")
-all_books(NIGHT, out / "Maktabati-Preview-AllBooks-Night-1.7.png")
-series_home(NIGHT, out / "Maktabati-Preview-Series-Night-1.7.png")
-generic_list(LIGHT, out / "Maktabati-Preview-List-Tuhfa-1.7.png",
-             "تحفة الأطفال والغلمان", f"{len(tuhfa)} أبواب للشيخ سليمان الجمزوري رحمه الله", tuhfa, "الباب", book=5)
-book_reader(LIGHT, tawhid[1], "كتاب التوحيد", "الباب", 1, 67,
-            out / "Maktabati-Preview-Reader-Tawhid-1.7.png", "الباب السابق", "الباب التالي", book=2)
+all_books(LIGHT, out / "Maktabati-Preview-AllBooks-1.12.png")
+all_books(NIGHT, out / "Maktabati-Preview-AllBooks-Night-1.12.png")
+generic_list(LIGHT, out / "Maktabati-Preview-List-Wasitiyya-1.12.png",
+             "العقيدة الواسطية", f"{len(wasitiyya)} قسمًا في عقيدة أهل السنة لابن تيمية رحمه الله",
+             wasitiyya, "القسم", book=11)
+book_reader(LIGHT, wasitiyya[0], "العقيدة الواسطية", "القسم", 0, len(wasitiyya),
+            out / "Maktabati-Preview-Reader-Wasitiyya-1.12.png",
+            "القسم السابق", "القسم التالي", book=11)
+generic_list(LIGHT, out / "Maktabati-Preview-List-Adhkar-1.12.png",
+             "الأذكار والآداب", f"{len(adhkar)} بابًا من أذكار الكتاب والسنة وآدابهما",
+             adhkar, "الباب", book=7)
 print("previews done")

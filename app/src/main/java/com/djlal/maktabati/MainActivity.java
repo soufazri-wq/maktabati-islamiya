@@ -74,16 +74,21 @@ import java.util.Set;
 // الحروف والتشكيل فقط لا الخط، وفيسبوك يعرض النص بخطه، فالبرنامج يرسم النص
 // صورة PNG بخط Scheherazade New Medium نفسه ولون كتابه وتُشارك أو تُحفظ صورةً.
 // هوية 1.7 اللونية لكل كتاب كما هي، والنصوص والتشكيل والصوت دون تغيير.
-// سبعة كتب مفعّلة كاملة مشكولة بنفس أسلوب 1.2/1.3،
+// اثنا عشر كتابًا مفعّلًا كاملًا مشكولًا بنفس أسلوب 1.2/1.3 (1.12: الأذكار
+// والآداب ومتون المستوى الثالث الأربعة)،
 // وصوت الأربعين (نسخة الحواشي) بقراءة عبد الحميد بن عبد الله القريو من موقع
 // الشيخ د. عبد المحسن القاسم الرسمي: تشغيل مباشر من رابط المصدر وتنزيل داخلي
 // للاستماع دون إنترنت، دون إعادة توزيع الملفات. إذن الإنترنت لهذا وحده.
 public class MainActivity extends Activity {
-    // الكتب: 0 الأربعون، 1 الأصول، 2 التوحيد، 3 القواعد، 4 النواقض، 5 التحفة، 6 شروط الصلاة
+    // الكتب: 0 الأربعون، 1 الأصول، 2 التوحيد، 3 القواعد، 4 النواقض، 5 التحفة،
+    // 6 شروط الصلاة، 7 الأذكار والآداب، 8 البيقوني، 9 الإلبيري، 10 الآجرومية،
+    // 11 الواسطية. فهارس السبعة الأولى ثابتة حتى لا تتغير ألوانها وعلاماتها.
     private static final String[] BOOK_TITLES = {
             "الأربعون النووية", "الأصول الثلاثة وأدلتها", "كتاب التوحيد",
             "القواعد الأربع", "نواقض الإسلام", "تحفة الأطفال والغلمان",
-            "شروط الصلاة وأركانها وواجباتها"};
+            "شروط الصلاة وأركانها وواجباتها", "الأذكار والآداب",
+            "منظومة البيقوني", "منظومة الإلبيري", "المقدمة الآجرومية",
+            "العقيدة الواسطية"};
     private static final String[] BOOK_AUTHORS = {
             "للإمام النووي رحمه الله",
             "للإمام محمد بن عبد الوهاب رحمه الله",
@@ -91,20 +96,41 @@ public class MainActivity extends Activity {
             "للإمام محمد بن عبد الوهاب رحمه الله",
             "للإمام محمد بن عبد الوهاب رحمه الله",
             "في تجويد القرآن — للشيخ سليمان الجمزوري رحمه الله",
-            "للإمام محمد بن عبد الوهاب رحمه الله"};
+            "للإمام محمد بن عبد الوهاب رحمه الله",
+            "جمع وترتيب الشيخ د. عبد المحسن القاسم حفظه الله",
+            "في مصطلح الحديث — لعمر بن محمد البيقوني رحمه الله",
+            "تائية في الزهد والوعظ — لأبي إسحاق الإلبيري رحمه الله",
+            "في النحو — لابن آجروم الصنهاجي رحمه الله",
+            "لشيخ الإسلام ابن تيمية رحمه الله"};
     private static final String[] BOOK_UNITS = {
-            "الحديث", "القسم", "الباب", "القسم", "القسم", "الباب", "القسم"};
+            "الحديث", "القسم", "الباب", "القسم", "القسم", "الباب", "القسم",
+            "الباب", "القسم", "القسم", "الباب", "القسم"};
+    // ذيل سطر وصف قائمة الكتاب بعد عدد أقسامه، لكل كتاب مؤلفه.
+    private static final String[] BOOK_SUBTITLE_TAILS = {
+            " حديثًا للإمام النووي رحمه الله، مع صوت لكل حديث",
+            " أقسام للإمام محمد بن عبد الوهاب رحمه الله",
+            " بابًا للإمام محمد بن عبد الوهاب رحمه الله",
+            " أقسام للإمام محمد بن عبد الوهاب رحمه الله",
+            " أقسام للإمام محمد بن عبد الوهاب رحمه الله",
+            " أبواب للشيخ سليمان الجمزوري رحمه الله",
+            " أقسام للإمام محمد بن عبد الوهاب رحمه الله",
+            " بابًا من أذكار الكتاب والسنة وآدابهما",
+            " أقسام في مصطلح الحديث للبيقوني رحمه الله",
+            " أقسام في الزهد والوعظ للإلبيري رحمه الله",
+            " بابًا في النحو لابن آجروم رحمه الله",
+            " قسمًا في عقيدة أهل السنة لابن تيمية رحمه الله"};
     // lastIndex مفتاح الأربعين القديم يبقى كما هو حتى لا تضيع علامة سفيان.
     private static final String[] BOOK_LAST_KEYS = {
             "lastIndex", "last_usul", "last_tawhid", "last_qawaid",
-            "last_nawaqid", "last_tuhfa", "last_shurut"};
+            "last_nawaqid", "last_tuhfa", "last_shurut", "last_adhkar",
+            "last_bayquni", "last_ilbiri", "last_ajrumiyya", "last_wasitiyya"};
 
     // هوية لونية ثابتة لكل كتاب بترتيب فهرسه أعلاه، لا تتغير بترتيب عرضه:
     // تدرج غامق كغلاف كتاب (من الغامق إلى الأفتح)، ونص عاجي فوقه بتباين محسوب.
     // الأربعون زمردي، الأصول كحلي، التوحيد عنّابي، القواعد عنبري،
     // النواقض بنفسجي هادئ، التحفة فيروزي، شروط الصلاة نحاسي.
-    // المداخل بعد السبعة لوحة جاهزة لكتب السلسلة القادمة (زيتوني، أردوازي،
-    // برقوقي، نيلي، أخضر غابي) حتى لا يتكرر لون قريب من جاره.
+    // ألوان كتب 1.12 الخمسة من اللوحة الجاهزة: الأذكار زيتوني، البيقوني
+    // أردوازي، الإلبيري برقوقي، الآجرومية نيلي، الواسطية أخضر غابي.
     private static final int[][] BOOK_COLORS = {
             {Color.rgb(8, 77, 55),   Color.rgb(11, 92, 69)},
             {Color.rgb(13, 47, 79),  Color.rgb(20, 74, 116)},
@@ -311,7 +337,12 @@ public class MainActivity extends Activity {
             case 3: return Books.QAWAID;
             case 4: return Books.NAWAQID;
             case 5: return Books.TUHFA;
-            default: return Books.SHURUT;
+            case 6: return Books.SHURUT;
+            case 7: return Books.ADHKAR;
+            case 8: return Books.BAYQUNI;
+            case 9: return Books.ILBIRI;
+            case 10: return Books.AJRUMIYYA;
+            default: return Books.WASITIYYA;
         }
     }
 
@@ -563,6 +594,10 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 22));
         root.addView(goldDivider(), lp(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 6));
+        root.addView(bookCard(7,
+                        "أذكار وآداب من الكتاب والسنة لليوم والليلة: الصباح والمساء والنوم والاستيقاظ وغيرها، في "
+                                + arNum(bookCount(7)) + " بابًا مشكولة كاملة، وهو المستوى التمهيدي يبدأ به طالب العلم."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
         root.addView(bookCard(3,
                         "أربع قواعد من كتاب الله يعرف بها طالب العلم التوحيد والشرك والشفاعة، في مقدمة وأربع قواعد بأدلتها، مشكولة كاملة."),
                 lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
@@ -577,13 +612,27 @@ public class MainActivity extends Activity {
                         "شروط الصلاة التسعة وأركانها الأربعة عشر وواجباتها الثمانية بأدلتها، في "
                                 + arNum(bookCount(6)) + " أقسام مشكولة كاملة."),
                 lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(8,
+                        "منظومة في مصطلح الحديث: الصحيح والحسن والضعيف وأنواع علوم الحديث في أربعة وثلاثين بيتًا مشكولة كاملة."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(9,
+                        "تائية في الزهد والوعظ وتذكير النفس بفناء العمر وطلب العلم، بأبياتها مشكولة كاملة."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(10,
+                        "متن مختصر في علم النحو: الكلام والإعراب وعلاماته والمرفوعات والمنصوبات والمخفوضات، في "
+                                + arNum(bookCount(10)) + " بابًا مشكولة كاملة."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(11,
+                        "عقيدة أهل السنة والجماعة في الإيمان بالله وأسمائه وصفاته والملائكة والكتب والرسل واليوم الآخر والقدر، في "
+                                + arNum(bookCount(11)) + " قسمًا مشكولة كاملة."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
         LinearLayout m = cardBox(soonBg, border);
         GradientDrawable dash = round(soonBg, 0, 18);
         dash.setStroke(dp(1), mixColor(border, gold, 0.4f), dp(6), dp(4));
         m.setBackground(dash);
         m.addView(text("سلسلة متون مختصرة مرتبة بمستويات متدرجة في العقيدة والحديث والفقه والنحو وغيرها، يحفظها طالب العلم مستوى بعد مستوى.",
                 17, soonInk, amiri, Gravity.RIGHT));
-        m.addView(text("المفعّل الآن سبعة كتب: الأصول الثلاثة، والقواعد الأربع، ونواقض الإسلام، والأربعون النووية، وتحفة الأطفال، وشروط الصلاة، وكتاب التوحيد، وكلها مشكولة. وبقية متون السلسلة بمستوياتها جميعًا تأتي في المراحل التالية إن شاء الله.",
+        m.addView(text("المفعّل الآن اثنا عشر كتابًا من اثنين وعشرين: الأذكار والآداب، والأصول الثلاثة، والقواعد الأربع، ونواقض الإسلام، والأربعون النووية، وتحفة الأطفال، وشروط الصلاة، وكتاب التوحيد، ومنظومة البيقوني، ومنظومة الإلبيري، والمقدمة الآجرومية، والعقيدة الواسطية، وكلها مشكولة. وبقية متون السلسلة بمستوياتها جميعًا تأتي في المراحل التالية إن شاء الله.",
                 17, soonInk, amiriBold, Gravity.RIGHT),
                 lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 6));
         root.addView(m, lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
@@ -644,10 +693,9 @@ public class MainActivity extends Activity {
         LinearLayout root = column(16);
         String subtitle;
         if (favOnly) subtitle = "الأحاديث التي اخترتها مفضلة، اضغط حديثًا لقراءته";
-        else if (b == 0) subtitle = arNum(bookCount(0)) + " حديثًا للإمام النووي رحمه الله، مع صوت لكل حديث";
-        else if (b == 2) subtitle = "مدخل و" + arNum(bookCount(2) - 1) + " بابًا للإمام محمد بن عبد الوهاب رحمه الله";
-        else if (b == 5) subtitle = arNum(bookCount(5)) + " أبواب للشيخ سليمان الجمزوري رحمه الله";
-        else subtitle = arNum(bookCount(b)) + " أقسام للإمام محمد بن عبد الوهاب رحمه الله";
+        else if (b == 2) subtitle = "مدخل و" + arNum(bookCount(2) - 1)
+                + BOOK_SUBTITLE_TAILS[2];
+        else subtitle = arNum(bookCount(b)) + BOOK_SUBTITLE_TAILS[b];
         root.addView(header(favOnly ? "أحاديثي المفضلة" : BOOK_TITLES[b], subtitle, false, b));
 
         LinearLayout bar = new LinearLayout(this);
