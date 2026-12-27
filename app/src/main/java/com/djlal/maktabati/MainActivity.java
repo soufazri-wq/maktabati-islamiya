@@ -97,7 +97,8 @@ public class MainActivity extends Activity {
             "منظومة البيقوني", "منظومة الإلبيري", "المقدمة الآجرومية",
             "العقيدة الواسطية", "الورقات", "عنوان الحكم",
             "المنظومة الرحبية", "العقيدة الطحاوية", "بلوغ المرام",
-            "زاد المستقنع", "ألفية ابن مالك"};
+            "زاد المستقنع", "ألفية ابن مالك",
+            "الجامع لما في الصحيحين", "أفراد البخاري ومسلم"};
     private static final String[] BOOK_AUTHORS = {
             "للإمام النووي رحمه الله",
             "للإمام محمد بن عبد الوهاب رحمه الله",
@@ -117,11 +118,14 @@ public class MainActivity extends Activity {
             "لأبي جعفر الطحاوي رحمه الله",
             "من أدلة الأحكام — للحافظ ابن حجر العسقلاني رحمه الله",
             "في اختصار المقنع — لشرف الدين الحجاوي رحمه الله",
-            "الخلاصة في النحو — لابن مالك رحمه الله"};
+            "الخلاصة في النحو — لابن مالك رحمه الله",
+            "المتفق عليه — جمع وترتيب الشيخ د. عبد المحسن القاسم حفظه الله",
+            "جمع وترتيب الشيخ د. عبد المحسن القاسم حفظه الله"};
     private static final String[] BOOK_UNITS = {
             "الحديث", "القسم", "الباب", "القسم", "القسم", "الباب", "القسم",
             "الباب", "القسم", "القسم", "الباب", "القسم",
-            "القسم", "القسم", "الباب", "القسم", "الحديث", "الباب", "الباب"};
+            "القسم", "القسم", "الباب", "القسم", "الحديث", "الباب", "الباب",
+            "الحديث", "الحديث"};
     // ذيل سطر وصف قائمة الكتاب بعد عدد أقسامه، لكل كتاب مؤلفه.
     private static final String[] BOOK_SUBTITLE_TAILS = {
             " حديثًا للإمام النووي رحمه الله، مع صوت لكل حديث",
@@ -142,14 +146,17 @@ public class MainActivity extends Activity {
             " قسمًا في عقيدة أهل السنة للطحاوي رحمه الله",
             " حديثًا في أدلة الأحكام للحافظ ابن حجر رحمه الله",
             " بابًا في الفقه الحنبلي للحجاوي رحمه الله",
-            " بابًا في النحو والصرف لابن مالك رحمه الله"};
+            " بابًا في النحو والصرف لابن مالك رحمه الله",
+            " حديثًا مما اتفق عليه البخاري ومسلم رحمهما الله",
+            " حديثًا مما انفرد به البخاري أو مسلم رحمهما الله"};
     // lastIndex مفتاح الأربعين القديم يبقى كما هو حتى لا تضيع علامة سفيان.
     private static final String[] BOOK_LAST_KEYS = {
             "lastIndex", "last_usul", "last_tawhid", "last_qawaid",
             "last_nawaqid", "last_tuhfa", "last_shurut", "last_adhkar",
             "last_bayquni", "last_ilbiri", "last_ajrumiyya", "last_wasitiyya",
             "last_waraqat", "last_unwan", "last_rahbiyya", "last_tahawiyya",
-            "last_bulugh", "last_zad", "last_alfiyya"};
+            "last_bulugh", "last_zad", "last_alfiyya",
+            "last_mutafaq", "last_afrad"};
 
     // هوية لونية ثابتة لكل كتاب بترتيب فهرسه أعلاه، لا تتغير بترتيب عرضه:
     // تدرج غامق كغلاف كتاب (من الغامق إلى الأفتح)، ونص عاجي فوقه بتباين محسوب.
@@ -179,7 +186,9 @@ public class MainActivity extends Activity {
             {Color.rgb(84, 58, 20),  Color.rgb(110, 78, 28)},
             {Color.rgb(120, 16, 32), Color.rgb(150, 28, 46)},
             {Color.rgb(52, 74, 36),  Color.rgb(72, 98, 48)},
-            {Color.rgb(0, 88, 76),   Color.rgb(0, 112, 96)}};
+            {Color.rgb(0, 88, 76),   Color.rgb(0, 112, 96)},
+            {Color.rgb(74, 44, 24),  Color.rgb(96, 60, 34)},
+            {Color.rgb(38, 44, 52),  Color.rgb(56, 64, 74)}};
     // نصوص فوق بطاقات الكتب الملونة
     private static final int ON_BOOK = Color.rgb(247, 243, 227);
     private static final int ON_BOOK_DESC = Color.rgb(236, 231, 215);
@@ -391,7 +400,9 @@ public class MainActivity extends Activity {
             case 15: return Books.TAHAWIYYA;
             case 16: return Books.BULUGH;
             case 17: return Books.ZAD;
-            default: return Books.ALFIYYA;
+            case 18: return Books.ALFIYYA;
+            case 19: return Books2.MUTAFAQ;
+            default: return Books2.AFRAD;
         }
     }
 
@@ -703,13 +714,21 @@ public class MainActivity extends Activity {
                         "الخلاصة في النحو والصرف منظومة في ألف بيت وبيتين: من الكلام وما يتألف منه إلى الإدغام، في "
                                 + arNum(bookCount(18)) + " بابًا بأبياتها مشكولة كاملة، وهي من المستوى الخامس."),
                 lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(19,
+                        "أحاديث الصحيحين التي اتفق الإمامان البخاري ومسلم على إخراجها، من غير تكرار، وهي "
+                                + arNum(bookCount(19)) + " حديثًا بأبوابها مشكولة كاملة، وهو من المستوى السادس."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(20,
+                        "ما انفرد به صحيح البخاري عن مسلم ثم ما انفرد به صحيح مسلم عن البخاري، من غير تكرار، وهي "
+                                + arNum(bookCount(20)) + " حديثًا بأبوابها مشكولة كاملة، وهو من المستوى السادس."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
         LinearLayout m = cardBox(soonBg, border);
         GradientDrawable dash = round(soonBg, 0, 18);
         dash.setStroke(dp(1), mixColor(border, gold, 0.4f), dp(6), dp(4));
         m.setBackground(dash);
         m.addView(text("سلسلة متون مختصرة مرتبة بمستويات متدرجة في العقيدة والحديث والفقه والنحو وغيرها، يحفظها طالب العلم مستوى بعد مستوى.",
                 17, soonInk, amiri, Gravity.RIGHT));
-        m.addView(text("المفعّل الآن تسعة عشر كتابًا من اثنين وعشرين: التمهيدي والمستويات الأول والثاني والثالث والرابع والخامس كاملة، وكلها مشكولة. وبقي المستوى السادس وحده يأتي في مرحلة تالية إن شاء الله.",
+        m.addView(text("المفعّل الآن واحد وعشرون كتابًا من اثنين وعشرين: التمهيدي والمستويات الأول والثاني والثالث والرابع والخامس كاملة، ومن السادس الجامع لما في الصحيحين وأفراد البخاري ومسلم، وكلها مشكولة. وبقي «الزوائد على الصحيحين» وحده، ولم يصدر بعد من الشيخ القاسم، فيُضاف عند صدوره إن شاء الله.",
                 17, soonInk, amiriBold, Gravity.RIGHT),
                 lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 6));
         root.addView(m, lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));

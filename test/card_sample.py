@@ -21,7 +21,8 @@ BOOK_TITLES = ["الأربعون النووية", "الأصول الثلاثة �
                "منظومة البيقوني", "منظومة الإلبيري", "المقدمة الآجرومية",
                "العقيدة الواسطية", "الورقات", "عنوان الحكم",
                "المنظومة الرحبية", "العقيدة الطحاوية", "بلوغ المرام",
-               "زاد المستقنع", "ألفية ابن مالك"]
+               "زاد المستقنع", "ألفية ابن مالك",
+               "الجامع لما في الصحيحين", "أفراد البخاري ومسلم"]
 BOOK_COLORS = [((8,77,55),(11,92,69)), ((13,47,79),(20,74,116)), ((84,26,40),(116,38,55)),
                ((104,64,9),(128,82,14)), ((59,42,99),(82,61,133)), ((8,74,84),(11,94,106)),
                ((110,52,26),(143,72,37)), ((66,76,24),(88,100,34)),
@@ -30,7 +31,8 @@ BOOK_COLORS = [((8,77,55),(11,92,69)), ((13,47,79),(20,74,116)), ((84,26,40),(11
                ((0,63,92),(0,84,120)), ((96,28,52),(124,40,70)),
                ((46,36,110),(64,52,142)), ((84,58,20),(110,78,28)),
                ((120,16,32),(150,28,46)), ((52,74,36),(72,98,48)),
-               ((0,88,76),(0,112,96))]
+               ((0,88,76),(0,112,96)),
+               ((74,44,24),(96,60,34)), ((38,44,52),(56,64,74))]
 ON_BOOK, ON_AUTHOR = (247,243,227), (242,214,150)
 INK, GOLD, IVORY = (26,34,30), (176,141,60), (250,248,240)
 def mix(c,t,k): return tuple(round(c[i]+(t[i]-c[i])*k) for i in range(3))
@@ -46,7 +48,7 @@ SCH, AB, AM = "ScheherazadeNew-Medium.ttf", "Amiri-Bold.ttf", "Amiri-Regular.ttf
 src = (ROOT/"app/src/main/java/com/djlal/maktabati/Content.java").read_text(encoding="utf-8")
 items = [(t.replace("\\n","\n"), s) for t,s in
          re.findall(r'h\("((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)"\)', src)]
-bsrc = (ROOT/"app/src/main/java/com/djlal/maktabati/Books.java").read_text(encoding="utf-8")
+bsrc = (ROOT/"app/src/main/java/com/djlal/maktabati/Books.java").read_text(encoding="utf-8") + (ROOT/"app/src/main/java/com/djlal/maktabati/Books2.java").read_text(encoding="utf-8")
 def sections(name):
     a = bsrc.index("Section[] "+name); b = bsrc.index("\n    };", a)
     return [(t, x.replace("\\n","\n")) for t,d,x in
@@ -56,7 +58,8 @@ BOOKS = [None, sections("USOOL"), sections("TAWHID"), sections("QAWAID"),
          sections("ADHKAR"), sections("BAYQUNI"), sections("ILBIRI"),
          sections("AJRUMIYYA"), sections("WASITIYYA"), sections("WARAQAT"),
          sections("UNWAN"), sections("RAHBIYYA"), sections("TAHAWIYYA"),
-         sections("BULUGH"), sections("ZAD"), sections("ALFIYYA")]
+         sections("BULUGH"), sections("ZAD"), sections("ALFIYYA"),
+         sections("MUTAFAQ"), sections("AFRAD")]
 
 def pitch(name, size):
     # ارتفاع سطر StaticLayout في البرنامج: مقاييس الخط × 0.82

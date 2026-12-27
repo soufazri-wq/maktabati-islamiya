@@ -13,7 +13,7 @@ AM, AB, CB, SCH = "Amiri-Regular.ttf", "Amiri-Bold.ttf", "Cairo-Bold.ttf", "Sche
 src = (Path.home() / "workspace/maktabati-app/app/src/main/java/com/djlal/maktabati/Content.java").read_text(encoding="utf-8")
 items = re.findall(r'h\("((?:[^"\\]|\\.)*)",\s*"((?:[^"\\]|\\.)*)"\)', src)
 assert len(items) == 42, len(items)
-bsrc = (Path.home() / "workspace/maktabati-app/app/src/main/java/com/djlal/maktabati/Books.java").read_text(encoding="utf-8")
+bsrc = (Path.home() / "workspace/maktabati-app/app/src/main/java/com/djlal/maktabati/Books.java").read_text(encoding="utf-8") + (Path.home() / "workspace/maktabati-app/app/src/main/java/com/djlal/maktabati/Books2.java").read_text(encoding="utf-8")
 def book_sections(name):
     start = bsrc.index("Section[] " + name)
     end = bsrc.index("\n    };", start)
@@ -28,6 +28,7 @@ wasitiyya = book_sections("WASITIYYA")
 waraqat, unwan = book_sections("WARAQAT"), book_sections("UNWAN")
 rahbiyya, tahawiyya = book_sections("RAHBIYYA"), book_sections("TAHAWIYYA")
 bulugh, zad = book_sections("BULUGH"), book_sections("ZAD")
+mutafaq, afrad = book_sections("MUTAFAQ"), book_sections("AFRAD")
 alfiyya = book_sections("ALFIYYA")
 assert len(usool) == 12 and len(tawhid) == 67, (len(usool), len(tawhid))
 
@@ -47,7 +48,8 @@ BOOK_COLORS = [((8,77,55),(11,92,69)), ((13,47,79),(20,74,116)), ((84,26,40),(11
                ((0,63,92),(0,84,120)), ((96,28,52),(124,40,70)),
                ((46,36,110),(64,52,142)), ((84,58,20),(110,78,28)),
                ((120,16,32),(150,28,46)), ((52,74,36),(72,98,48)),
-               ((0,88,76),(0,112,96))]
+               ((0,88,76),(0,112,96)),
+               ((74,44,24),(96,60,34)), ((38,44,52),(56,64,74))]
 ON_BOOK, ON_DESC, ON_AUTHOR = (247,243,227), (236,231,215), (242,214,150)
 def mix(c, t, k): return tuple(round(c[i] + (t[i] - c[i]) * k) for i in range(3))
 def bdeep(pal, b): return mix(BOOK_COLORS[b][0], (0,0,0), .32) if pal is NIGHT else BOOK_COLORS[b][0]
@@ -226,6 +228,10 @@ SERIES = [
      "متن في الفقه الحنبلي مختصر من المقنع: من كتاب الطهارة إلى كتاب الإقرار، في 287 بابًا وفصلًا مشكولة كاملة، وهو من المستوى الخامس.", None),
     (18, "ألفية ابن مالك", "الخلاصة في النحو — لابن مالك رحمه الله",
      "الخلاصة في النحو والصرف منظومة في ألف بيت وبيتين: من الكلام وما يتألف منه إلى الإدغام، في 82 بابًا بأبياتها مشكولة كاملة، وهي من المستوى الخامس.", None),
+    (19, "الجامع لما في الصحيحين", "المتفق عليه — جمع وترتيب الشيخ د. عبد المحسن القاسم حفظه الله",
+     "أحاديث الصحيحين التي اتفق الإمامان البخاري ومسلم على إخراجها، من غير تكرار، وهي 1693 حديثًا بأبوابها مشكولة كاملة، وهو من المستوى السادس.", None),
+    (20, "أفراد البخاري ومسلم", "جمع وترتيب الشيخ د. عبد المحسن القاسم حفظه الله",
+     "ما انفرد به صحيح البخاري عن مسلم ثم ما انفرد به صحيح مسلم عن البخاري، من غير تكرار، وهي 1728 حديثًا بأبوابها مشكولة كاملة، وهو من المستوى السادس.", None),
 ]
 
 def home(pal, fname):
@@ -541,7 +547,7 @@ def series_home(pal, fname):
 
 def all_books(pal, fname):
     """المكتبة كاملة في صورة طويلة: الكتب التسعة عشر بألوانها معًا للمقارنة."""
-    TH = 11200
+    TH = 12600
     im = Image.new("RGB", (W, TH), pal["bg"]); d = ImageDraw.Draw(im, "RGBA")
     y = header(d, pal, "مكتبتي الإسلامية", "متون طالب العلم دون إنترنت، وصوت الأربعين من مصدره الرسمي",
                "الليلي" if pal is LIGHT else "النهاري")
@@ -561,14 +567,11 @@ def all_books(pal, fname):
 
 
 out = Path.home() / "workspace/your_files"
-all_books(LIGHT, out / "Maktabati-Preview-AllBooks-1.15.png")
-generic_list(LIGHT, out / "Maktabati-Preview-List-Bulugh-1.15.png",
-             "بلوغ المرام", f"مقدمة و{len(bulugh) - 1} حديثًا في أدلة الأحكام للحافظ ابن حجر رحمه الله",
-             bulugh, "الحديث", book=16)
-book_reader(LIGHT, bulugh[1], "بلوغ المرام", "الحديث", 1, len(bulugh),
-            out / "Maktabati-Preview-Reader-Bulugh-1.15.png",
-            "الحديث السابق", "الحديث التالي", book=16)
-book_reader(LIGHT, alfiyya[1], "ألفية ابن مالك", "الباب", 1, len(alfiyya),
-            out / "Maktabati-Preview-Reader-Alfiyya-1.15.png",
-            "الباب السابق", "الباب التالي", book=18)
+all_books(LIGHT, out / "Maktabati-Preview-AllBooks-1.16.png")
+generic_list(LIGHT, out / "Maktabati-Preview-List-Mutafaq-1.16.png",
+             "الجامع لما في الصحيحين", f"{len(mutafaq)} حديثًا مما اتفق عليه البخاري ومسلم رحمهما الله",
+             mutafaq, "الحديث", book=19)
+book_reader(LIGHT, mutafaq[0], "الجامع لما في الصحيحين", "الحديث", 0, len(mutafaq),
+            out / "Maktabati-Preview-Reader-Mutafaq-1.16.png",
+            "الحديث السابق", "الحديث التالي", book=19)
 print("previews done")
