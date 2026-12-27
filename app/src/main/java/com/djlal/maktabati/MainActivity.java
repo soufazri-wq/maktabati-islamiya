@@ -10,14 +10,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Rect;
-import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaPlayer;
@@ -61,15 +57,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-// مكتبتي الإسلامية 1.11 — إصلاح خط بطاقة الصورة بملاحظة سفيان: لا يُضغط
-// النص الطويل في صورة واحدة بخط صغير، فحد خط البطاقة الأدنى 56 في النمطين
-// وما لم يكفِ قُسّم على بطاقات مرقمة أكثر ولو صارت ثلاثًا أو أربعًا.
-// والإطار المزخرف صار مرسومًا لنا برمجيًا (test/make_frame.py) بروح صورة
-// الإطار العاجي الكحلي الذهبي التي أرسلها سفيان في 26 ديسمبر 2026، دون
-// نسخ صورته، لأن حقوقها غير معلومة والبرنامج يُنشر عامًا بأمره الآن.
-// الافتراضي الإطار، واختيار سفيان يُحفظ. نافذة البطاقة مخصصة
-// بأسلوب البرنامج فيها المبدّل وثلاثة أزرار ظاهرة: مشاركة وحفظ وإلغاء
-// (إصلاح 1.9 لعطل حجب الخيارات في 1.8).
+// مكتبتي الإسلامية 1.13 — بطاقة الصورة نمط واحد اعتمده سفيان من رسمة:
+// خلفية فاتحة سادة من لون الكتاب، حواف صغيرة في الزوايا الأربع فقط،
+// وخط أكبر لا ينزل عن 62 والطويل يُقسّم بطاقات مرقمة. حُذف نمطا الإطار
+// المزخرف ولون الكتاب الغامق ومبدّلهما. وبطاقة نص القراءة حشوتها صغيرة
+// حتى تقترب الكتابة من حدودها بطلب سفيان.
 // زر «بطاقة صورة» في صفحة القراءة: النسخ النصي يحمل
 // الحروف والتشكيل فقط لا الخط، وفيسبوك يعرض النص بخطه، فالبرنامج يرسم النص
 // صورة PNG بخط Scheherazade New Medium نفسه ولون كتابه وتُشارك أو تُحفظ صورةً.
@@ -978,12 +970,13 @@ public class MainActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         sv.setFillViewport(true);
-        LinearLayout body = column(18);
-        body.setPadding(dp(18), dp(14), dp(18), dp(18));
+        LinearLayout body = column(10);
+        body.setPadding(dp(10), dp(10), dp(10), dp(12));
 
         // بطاقة الحديث أولًا، وبطاقة الاستماع تحتها (بطلب سفيان في 1.5)
         LinearLayout page = cardBox(card, mixColor(border, bookAccent(b), 0.55f));
-        page.setPadding(dp(20), dp(18), dp(20), dp(18));
+        // حشوة صغيرة حتى تقترب الكتابة من حدود البطاقة (طلب سفيان 1.13)
+        page.setPadding(dp(10), dp(12), dp(10), dp(12));
         if (b != 0) {
             TextView titleView = text(sectionTitle(b, idx), 26, bookAccent(b), scheh, Gravity.CENTER_HORIZONTAL);
             titleView.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
@@ -1071,17 +1064,15 @@ public class MainActivity extends Activity {
     // ولون كتابه، وتُنشر الصورة في فيسبوك فيظهر الخط كما في البرنامج تمامًا.
     private static final int CARD_W = 1080, CARD_H = 1350, CARD_H_MAX = 1920, CARD_H_PAGE = 1600;
     private static final int CARD_TEXT_W = 900; // هامش 90 من كل جهة
-    // حد خط نص البطاقة الأدنى في النمطين (إصلاح 1.11 بملاحظة سفيان):
-    // لا يُنزل عنه أبدًا لضغط النص في بطاقة واحدة، بل يُقسّم على بطاقات أكثر
-    private static final float CARD_MIN_SIZE = 56f;
-    // نمطا البطاقة: 0 إطار مزخرف (مرسوم لنا، الافتراضي)، 1 لون الكتاب
-    private static final int CARD_STYLE_FRAME = 0, CARD_STYLE_COLOR = 1;
-    // الإطار المرسوم لنا 1080x1596 بمقاس البطاقة نفسه (assets/card_frame.jpg)
-    private static final int FRAME_H = 1596, FRAME_TEXT_W = 850; // منطقة آمنة لا تلامس الزخرفة
-    private static final int FRAME_INK = Color.rgb(16, 42, 74);      // كحلي غامق على العاجي
-    private static final int FRAME_GOLD = Color.rgb(138, 102, 28);   // ذهبي غامق مقروء
-    private static final int FRAME_MUTED = Color.rgb(122, 96, 52);
-    private int pendingSaveBook = -1, pendingSaveIdx = -1, pendingSaveStyle = CARD_STYLE_FRAME;
+    // نمط واحد اعتمده سفيان من رسمة 1.13: خلفية فاتحة سادة من لون الكتاب،
+    // حواف صغيرة في الزوايا الأربع فقط، وخط أكبر: لا ينزل عن 62 أبدًا،
+    // والقصير حتى 76، والطويل يُقسّم بطاقات مرقمة أكثر بدل تصغير الخط
+    private static final float CARD_MIN_SIZE = 62f;
+    private static final float CARD_MAX_SIZE = 76f;
+    private static final int CARD_INK = Color.rgb(26, 34, 30);   // حبر داكن على الفاتح
+    private static final int CARD_GOLD = Color.rgb(176, 141, 60);
+    private static final int CARD_IVORY = Color.rgb(250, 248, 240);
+    private int pendingSaveBook = -1, pendingSaveIdx = -1;
 
     /**
      * نافذة اختيار البطاقة بأسلوب البرنامج: الشرح وثلاثة أزرار ظاهرة كلها
@@ -1102,49 +1093,10 @@ public class MainActivity extends Activity {
         TextView explain = text("النسخ النصي ينقل الحروف والتشكيل فقط، "
                 + "وفيسبوك يعرضه بخطه هو. هذه البطاقة صورة مرسومة بخط "
                 + "البرنامج نفسه، فانشرها صورةً ويظهر النص بخطه وتشكيله "
-                + "كما هنا. اختر نمطها:", 17, muted, amiri, Gravity.START);
+                + "كما هنا.", 17, muted, amiri, Gravity.START);
         explain.setLineSpacing(0, 1.35f);
         box.addView(explain, lp(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 12));
-
-        // مبدّل النمط: إطار مزخرف (الافتراضي) أو لون الكتاب، ويُحفظ الاختيار
-        final int[] style = {prefs.getInt("cardStyle", CARD_STYLE_FRAME)};
-        LinearLayout styleRow = new LinearLayout(this);
-        styleRow.setOrientation(LinearLayout.HORIZONTAL);
-        styleRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        final Button frameBtn = button("إطار مزخرف", card, ink, 18);
-        final Button colorBtn = button("لون الكتاب", card, ink, 18);
-        frameBtn.setContentDescription("بطاقة داخل الإطار المزخرف العاجي");
-        colorBtn.setContentDescription("بطاقة بلون الكتاب كما قبل");
-        final Runnable paintStyle = new Runnable() {
-            @Override public void run() {
-                boolean frame = style[0] == CARD_STYLE_FRAME;
-                frameBtn.setTextColor(frame ? ON_BOOK : ink);
-                frameBtn.setBackground(frame ? bookGradient(b)
-                        : round(card, goldSoft, 14));
-                colorBtn.setTextColor(frame ? ink : ON_BOOK);
-                colorBtn.setBackground(frame ? round(card, goldSoft, 14)
-                        : bookGradient(b));
-            }
-        };
-        frameBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                style[0] = CARD_STYLE_FRAME;
-                prefs.edit().putInt("cardStyle", style[0]).apply();
-                paintStyle.run();
-            }
-        });
-        colorBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                style[0] = CARD_STYLE_COLOR;
-                prefs.edit().putInt("cardStyle", style[0]).apply();
-                paintStyle.run();
-            }
-        });
-        paintStyle.run();
-        styleRow.addView(frameBtn, weightLp(0, 52));
-        styleRow.addView(colorBtn, weightLp(8, 52));
-        box.addView(styleRow, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(52), 12));
 
         final AlertDialog dlg = new AlertDialog.Builder(this).setView(box).create();
 
@@ -1154,7 +1106,7 @@ public class MainActivity extends Activity {
         share.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 dlg.dismiss();
-                makeCards(b, idx, false, style[0]);
+                makeCards(b, idx, false);
             }
         });
         box.addView(share, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(56), 14));
@@ -1165,7 +1117,7 @@ public class MainActivity extends Activity {
         save.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 dlg.dismiss();
-                saveCards(b, idx, style[0]);
+                saveCards(b, idx);
             }
         });
         box.addView(save, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(56), 10));
@@ -1183,30 +1135,30 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void saveCards(int b, int idx, int style) {
+    private void saveCards(int b, int idx) {
         if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT < 29
                 && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                         != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             // أندرويد 9 فأقدم وحده يحتاج إذنًا لحفظ صورة في المعرض
-            pendingSaveBook = b; pendingSaveIdx = idx; pendingSaveStyle = style;
+            pendingSaveBook = b; pendingSaveIdx = idx;
             requestPermissions(new String[]{
                     android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 41);
             Toast.makeText(this, "يحتاج هاتفك إذنًا لحفظ الصورة في المعرض",
                     Toast.LENGTH_LONG).show();
             return;
         }
-        makeCards(b, idx, true, style);
+        makeCards(b, idx, true);
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
         if (code == 41 && pendingSaveBook >= 0) {
-            int b = pendingSaveBook, idx = pendingSaveIdx, style = pendingSaveStyle;
+            int b = pendingSaveBook, idx = pendingSaveIdx;
             pendingSaveBook = -1;
             if (results.length > 0
                     && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                makeCards(b, idx, true, style);
+                makeCards(b, idx, true);
             } else {
                 Toast.makeText(this, "لم يُحفظ شيء، يمكنك مشاركة البطاقة بدل الحفظ",
                         Toast.LENGTH_LONG).show();
@@ -1214,12 +1166,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void makeCards(final int b, final int idx, final boolean save, final int style) {
+    private void makeCards(final int b, final int idx, final boolean save) {
         Toast.makeText(this, "جارٍ رسم البطاقة…", Toast.LENGTH_SHORT).show();
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
-                    List<Bitmap> cards = renderCards(b, idx, style);
+                    List<Bitmap> cards = renderCards(b, idx);
                     if (save) {
                         for (int i = 0; i < cards.size(); i++) {
                             saveCardToGallery(cards.get(i), b, idx, i + 1, cards.size());
@@ -1336,75 +1288,40 @@ public class MainActivity extends Activity {
                 Layout.Alignment.ALIGN_CENTER, 0.82f, 0f, true); // مقاييس Scheherazade واسعة، وهذا يقرّب السطور دون مسّ التشكيل
     }
 
-    /** ارتفاع منطقة النص المتاحة داخل الإطار، بين الترويسة والمصدر والتذييل. */
-    private int frameAvailHeight(int b, int idx) {
-        int bodyTop = 118
-                + cardLayout(BOOK_TITLES[b], scheh, 54, FRAME_INK, FRAME_TEXT_W).getHeight() + 4
-                + cardLayout(sectionTitle(b, idx), scheh, 46, FRAME_GOLD, FRAME_TEXT_W).getHeight()
-                + 18 + 28; // فاصل وهوامش
-        int source = (b == 0)
-                ? cardLayout(Content.ITEMS[idx].source, scheh, 34, FRAME_GOLD, 540).getHeight() + 56
-                : 0;
-        // أسفل النص فوق زخرفة الزوايا، والمصدر والتذييل في الوسط الضيق بينها
-        int bodyBottom = FRAME_H - 222 - source;
-        return bodyBottom - bodyTop;
-    }
-
     /** الارتفاع الثابت حول النص: هامش وترويسة ومصدر وتذييل. */
     private int cardFixedHeight(int b, int idx) {
-        int header = cardLayout(BOOK_TITLES[b], amiriBold, 56, ON_BOOK).getHeight()
-                + cardLayout(sectionTitle(b, idx), scheh, 54, ON_BOOK_AUTHOR).getHeight()
+        int header = cardLayout(BOOK_TITLES[b], amiriBold, 54, CARD_INK).getHeight()
+                + cardLayout(sectionTitle(b, idx), scheh, 46, CARD_INK).getHeight()
                 + 96; // هوامش وفاصل
         int source = (b == 0)
-                ? cardLayout(Content.ITEMS[idx].source, scheh, 40, ON_BOOK_AUTHOR).getHeight() + 64
+                ? cardLayout(Content.ITEMS[idx].source, scheh, 40, CARD_INK).getHeight() + 64
                 : 0;
         return 64 + header + source + 118;
     }
 
     /**
-     * تقسيم النص على بطاقات دون قصّ حرف، بحد خط أدنى 56 في النمطين
-     * (إصلاح 1.11: كان الإطار ينزل إلى 42 فيحشر حديثًا طويلًا في صورة
-     * واحدة بخط صغير جدًا كما لاحظ سفيان). نمط لون الكتاب: أكبر خط إن
-     * كفى بطاقة واحدة بارتفاع يناسب طوله (1350 إلى 1920) دون النزول عن
-     * 56، وإلا بطاقات مرقمة بخط 56 وارتفاع 1600. نمط الإطار: ارتفاع
-     * ثابت 1596، خط 62 إلى 56 لبطاقة واحدة، وإلا بطاقات مرقمة بالإطار
-     * نفسه بخط 56. التقسيم بالكلمات مع حفظ فواصل الفقرات في النمطين.
+     * تقسيم النص على بطاقات دون قصّ حرف، بحد خط أدنى 62 (1.13: خط أكبر
+     * بطلب سفيان): أكبر خط حتى 76 إن كفى بطاقة واحدة بارتفاع يناسب طوله
+     * (1350 إلى 1920)، وإلا بطاقات مرقمة بخط 62 وارتفاع 1600. التقسيم
+     * بالكلمات مع حفظ فواصل الفقرات.
      */
-    private List<String> cardPages(int b, int idx, int style, float[] sizeOut, int[] heightOut) {
+    private List<String> cardPages(int b, int idx, float[] sizeOut, int[] heightOut) {
         String text = sectionText(b, idx).trim();
-        boolean frame = style == CARD_STYLE_FRAME;
-        int textW = frame ? FRAME_TEXT_W : CARD_TEXT_W;
-        int avail;
-        if (frame) {
-            heightOut[0] = FRAME_H;
-            avail = frameAvailHeight(b, idx);
-            for (float size = 62f; size >= CARD_MIN_SIZE; size -= 2f) {
-                if (cardLayout(text, scheh, size, FRAME_INK, textW).getHeight() <= avail) {
-                    sizeOut[0] = size;
-                    List<String> one = new ArrayList<String>();
-                    one.add(text);
-                    return one;
-                }
+        int fixed = cardFixedHeight(b, idx);
+        for (float size = CARD_MAX_SIZE; size >= CARD_MIN_SIZE; size -= 2f) {
+            int body = cardLayout(text, scheh, size, CARD_INK).getHeight();
+            if (fixed + body + 100 <= CARD_H_MAX) {
+                sizeOut[0] = size;
+                heightOut[0] = Math.max(CARD_H, fixed + body + 100);
+                List<String> one = new ArrayList<String>();
+                one.add(text);
+                return one;
             }
-        } else {
-            int fixed = cardFixedHeight(b, idx);
-            for (float size = 66f; size >= CARD_MIN_SIZE; size -= 2f) {
-                int body = cardLayout(text, scheh, size, ON_BOOK).getHeight();
-                if (fixed + body + 100 <= CARD_H_MAX) {
-                    sizeOut[0] = size;
-                    heightOut[0] = Math.max(CARD_H, fixed + body + 100);
-                    List<String> one = new ArrayList<String>();
-                    one.add(text);
-                    return one;
-                }
-            }
-            heightOut[0] = CARD_H_PAGE;
-            avail = CARD_H_PAGE - fixed - 100;
         }
+        heightOut[0] = CARD_H_PAGE;
+        int avail = CARD_H_PAGE - fixed - 100;
         float size = CARD_MIN_SIZE;
         sizeOut[0] = size;
-        // تقسيم بالكلمات مع حفظ فواصل الفقرات الأصلية، وبحث ثنائي عن أكبر
-        // عدد كلمات يكفي البطاقة، فلا فراغات زائدة ولا حرف يضيع.
         List<String> tokens = new ArrayList<String>();
         String[] paras = text.split("\n\n");
         for (int i = 0; i < paras.length; i++) {
@@ -1421,7 +1338,7 @@ public class MainActivity extends Activity {
             while (lo <= hi) {
                 int mid = (lo + hi) / 2;
                 String cand = joinTokens(tokens, from, mid);
-                if (cardLayout(cand, scheh, size, ON_BOOK, textW).getHeight() <= avail) {
+                if (cardLayout(cand, scheh, size, CARD_INK).getHeight() <= avail) {
                     best = mid; lo = mid + 1;
                 } else {
                     hi = mid - 1;
@@ -1447,125 +1364,89 @@ public class MainActivity extends Activity {
         return sb.toString().trim();
     }
 
-    private List<Bitmap> renderCards(int b, int idx, int style) throws IOException {
+    private List<Bitmap> renderCards(int b, int idx) {
         float[] size = new float[1];
         int[] height = new int[1];
-        List<String> pages = cardPages(b, idx, style, size, height);
-        Bitmap frameBg = null;
-        if (style == CARD_STYLE_FRAME) {
-            InputStream in = getAssets().open("card_frame.jpg");
-            frameBg = BitmapFactory.decodeStream(in);
-            in.close();
-            if (frameBg == null) throw new IOException("card_frame");
-        }
+        List<String> pages = cardPages(b, idx, size, height);
         List<Bitmap> out = new ArrayList<Bitmap>();
         for (int i = 0; i < pages.size(); i++) {
-            out.add(style == CARD_STYLE_FRAME
-                    ? drawFrameCard(b, idx, pages.get(i), size[0], i + 1, pages.size(), frameBg)
-                    : drawCard(b, idx, pages.get(i), size[0], height[0], i + 1, pages.size()));
+            out.add(drawCard(b, idx, pages.get(i), size[0], height[0], i + 1, pages.size()));
         }
-        if (frameBg != null) frameBg.recycle();
         return out;
     }
 
     /**
-     * بطاقة داخل الإطار المزخرف المرسوم لنا بروح إطار سفيان: النص في منطقة آمنة
-     * وسط الإطار لا يلامس الزخرفة، كحلي غامق على العاجي بخط Scheherazade
-     * New Medium والتشكيل كاملًا، واسم البرنامج صغيرًا أسفل داخل الإطار.
+     * البطاقة الوحيدة المعتمدة (رسمة سفيان 1.13): خلفية فاتحة سادة من لون
+     * الكتاب مخففًا نحو العاجي، لا زخرفة تختلط بالكتابة، حواف صغيرة في
+     * الزوايا الأربع فقط بلون الكتاب وخط ذهبي رفيع ونقطة ذهبية عند رأسها،
+     * والنص متمركز بحبر داكن بخط البرنامج والتشكيل كاملًا.
      */
-    private Bitmap drawFrameCard(int b, int idx, String text, float size,
-                                 int page, int pages, Bitmap frameBg) {
-        Bitmap bm = Bitmap.createBitmap(CARD_W, FRAME_H, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(bm);
-        Paint bgPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
-        c.drawBitmap(frameBg, null, new Rect(0, 0, CARD_W, FRAME_H), bgPaint);
-
-        int x = (CARD_W - FRAME_TEXT_W) / 2;
-        int y = 118;
-        StaticLayout bookTitle = cardLayout(BOOK_TITLES[b], scheh, 54, FRAME_INK, FRAME_TEXT_W);
-        c.save(); c.translate(x, y); bookTitle.draw(c); c.restore();
-        y += bookTitle.getHeight() + 4;
-        StaticLayout secTitle = cardLayout(sectionTitle(b, idx), scheh, 46, FRAME_GOLD, FRAME_TEXT_W);
-        c.save(); c.translate(x, y); secTitle.draw(c); c.restore();
-        y += secTitle.getHeight() + 18;
-        drawCardDivider(c, x, y, FRAME_TEXT_W, FRAME_GOLD);
-        y += 28;
-
-        int avail = frameAvailHeight(b, idx);
-        StaticLayout body = cardLayout(text, scheh, size, FRAME_INK, FRAME_TEXT_W);
-        int bodyY = y + Math.max(0, (avail - body.getHeight()) / 2);
-        c.save(); c.translate(x, bodyY); body.draw(c); c.restore();
-        y += avail;
-
-        if (b == 0) {
-            drawCardDivider(c, x, y + 8, FRAME_TEXT_W, FRAME_GOLD);
-            StaticLayout src = cardLayout(Content.ITEMS[idx].source, scheh, 34, FRAME_GOLD, 540);
-            c.save(); c.translate((CARD_W - 540) / 2, y + 40); src.draw(c); c.restore();
-        }
-
-        String footer = "مكتبتي الإسلامية"
-                + (pages > 1 ? "  —  بطاقة " + page + " من " + pages : "");
-        StaticLayout foot = cardLayout(footer, scheh, 30, FRAME_MUTED, 540);
-        c.save(); c.translate((CARD_W - 540) / 2, FRAME_H - 215); foot.draw(c); c.restore();
-        return bm;
-    }
-
     private Bitmap drawCard(int b, int idx, String text, float size, int cardH, int page, int pages) {
         Bitmap bm = Bitmap.createBitmap(CARD_W, cardH, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bm);
         int deep = BOOK_COLORS[b % BOOK_COLORS.length][0];
-        int light = BOOK_COLORS[b % BOOK_COLORS.length][1];
-        Paint bgPaint = new Paint();
-        bgPaint.setShader(new LinearGradient(CARD_W, 0, 0, cardH, deep, light,
-                Shader.TileMode.CLAMP));
-        c.drawRect(0, 0, CARD_W, cardH, bgPaint);
-        // كعب الكتاب على اليمين كما في بطاقته بالمكتبة
-        Paint spine = new Paint();
-        spine.setColor(mixColor(light, ON_BOOK_AUTHOR, 0.45f));
-        c.drawRect(CARD_W - 26, 0, CARD_W, cardH, spine);
-        // حدّ ذهبي رفيع وحدّ داخلي أخف
-        Paint frame = new Paint(Paint.ANTI_ALIAS_FLAG);
-        frame.setStyle(Paint.Style.STROKE);
-        frame.setColor(ON_BOOK_AUTHOR);
-        frame.setStrokeWidth(3f);
-        c.drawRect(new RectF(34, 34, CARD_W - 60, cardH - 34), frame);
-        frame.setStrokeWidth(1.5f);
-        frame.setAlpha(120);
-        c.drawRect(new RectF(50, 50, CARD_W - 76, cardH - 50), frame);
+        Paint bg = new Paint();
+        bg.setColor(mixColor(deep, CARD_IVORY, 0.90f));
+        c.drawRect(0, 0, CARD_W, cardH, bg);
+        drawCardCorners(c, cardH, deep);
 
-        int x = (CARD_W - 26 - CARD_TEXT_W) / 2; // توسيط داخل ما قبل الكعب
+        int x = (CARD_W - CARD_TEXT_W) / 2;
         int y = 64;
-        StaticLayout bookTitle = cardLayout(BOOK_TITLES[b], amiriBold, 56, ON_BOOK);
+        StaticLayout bookTitle = cardLayout(BOOK_TITLES[b], amiriBold, 54, deep);
         c.save(); c.translate(x, y); bookTitle.draw(c); c.restore();
         y += bookTitle.getHeight() + 6;
-        StaticLayout secTitle = cardLayout(sectionTitle(b, idx), scheh, 54, ON_BOOK_AUTHOR);
+        StaticLayout secTitle = cardLayout(sectionTitle(b, idx), scheh, 46,
+                mixColor(deep, Color.BLACK, 0.1f));
         c.save(); c.translate(x, y); secTitle.draw(c); c.restore();
         y += secTitle.getHeight() + 26;
-        drawCardDivider(c, x, y);
+        drawCardDivider(c, x, y, CARD_TEXT_W, CARD_GOLD);
         y += 34;
 
         int avail = cardH - cardFixedHeight(b, idx) - 100;
-        StaticLayout body = cardLayout(text, scheh, size, ON_BOOK);
+        StaticLayout body = cardLayout(text, scheh, size, CARD_INK);
         int bodyY = y + Math.max(0, (avail - body.getHeight()) / 2);
         c.save(); c.translate(x, bodyY); body.draw(c); c.restore();
         y += avail;
 
         if (b == 0) {
-            drawCardDivider(c, x, y + 8);
-            StaticLayout src = cardLayout(Content.ITEMS[idx].source, scheh, 40, ON_BOOK_AUTHOR);
+            drawCardDivider(c, x, y + 8, CARD_TEXT_W, CARD_GOLD);
+            StaticLayout src = cardLayout(Content.ITEMS[idx].source, scheh, 40, deep);
             c.save(); c.translate(x, y + 42); src.draw(c); c.restore();
         }
 
         String footer = "مكتبتي الإسلامية"
                 + (pages > 1 ? "  —  بطاقة " + page + " من " + pages : "");
-        StaticLayout foot = cardLayout(footer, amiri, 34,
-                mixColor(ON_BOOK, light, 0.35f));
+        StaticLayout foot = cardLayout(footer, amiriBold, 40,
+                mixColor(deep, Color.WHITE, 0.25f));
         c.save(); c.translate(x, cardH - 118); foot.draw(c); c.restore();
         return bm;
     }
 
+    /** حواف صغيرة في الزوايا الأربع فقط: زاوية قصيرة بلون الكتاب وخط ذهبي رفيع بجانبها. */
+    private void drawCardCorners(Canvas c, int cardH, int deep) {
+        int m = 44, len = 120, gap = 14;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.SQUARE);
+        int[][] signs = {{1, 1}, {-1, 1}, {1, -1}, {-1, -1}};
+        for (int[] sg : signs) {
+            int x0 = sg[0] > 0 ? m : CARD_W - m;
+            int y0 = sg[1] > 0 ? m : cardH - m;
+            p.setColor(deep); p.setStrokeWidth(5f);
+            c.drawLine(x0, y0, x0 + sg[0] * len, y0, p);
+            c.drawLine(x0, y0, x0, y0 + sg[1] * len, p);
+            p.setColor(CARD_GOLD); p.setStrokeWidth(2f);
+            int x1 = x0 + sg[0] * gap, y1 = y0 + sg[1] * gap;
+            c.drawLine(x1, y1, x1 + sg[0] * (len - gap), y1, p);
+            c.drawLine(x1, y1, x1, y1 + sg[1] * (len - gap), p);
+            Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+            dot.setColor(CARD_GOLD);
+            c.drawCircle(x0, y0, 7f, dot);
+        }
+    }
+
     private void drawCardDivider(Canvas c, int x, int y) {
-        drawCardDivider(c, x, y, CARD_TEXT_W, ON_BOOK_AUTHOR);
+        drawCardDivider(c, x, y, CARD_TEXT_W, CARD_GOLD);
     }
 
     private void drawCardDivider(Canvas c, int x, int y, int width, int color) {
