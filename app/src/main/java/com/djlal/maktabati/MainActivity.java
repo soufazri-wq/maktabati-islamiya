@@ -59,7 +59,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-// مكتبتي الإسلامية 1.14 — بطاقة تحديث عند فتح البرنامج كما في مصحف
+// مكتبتي الإسلامية 1.15 — المستويان الرابع والخامس: الورقات وعنوان
+// الحكم والرحبية والطحاوية وبلوغ المرام وزاد المستقنع وألفية ابن مالك،
+// فصار المفعّل تسعة عشر كتابًا من اثنين وعشرين وبقي المستوى السادس.
+// قائمة الكتاب الكبير (بلوغ المرام 1596 حديثًا) بسقف مئة صف مبني وزر
+// «عرض المزيد» وبحث مؤخر وذاكرة نصوص مطبّعة حتى لا يتجمد الهاتف.
+// و1.14 بطاقة تحديث عند فتح البرنامج كما في مصحف
 // سفيان ومواقيت الصلاة: فحص update.json في مستودعه عند كل فتح، وإن
 // وُجدت نسخة أحدث انبثقت بطاقة بأسلوب البرنامج بزر «حدّث الآن» ينزّل
 // النسخة داخله بتقدّم 0-100% وزر إيقاف ثم شاشة تثبيت أندرويد، و«لاحقًا»
@@ -82,13 +87,17 @@ import java.util.Set;
 public class MainActivity extends Activity {
     // الكتب: 0 الأربعون، 1 الأصول، 2 التوحيد، 3 القواعد، 4 النواقض، 5 التحفة،
     // 6 شروط الصلاة، 7 الأذكار والآداب، 8 البيقوني، 9 الإلبيري، 10 الآجرومية،
-    // 11 الواسطية. فهارس السبعة الأولى ثابتة حتى لا تتغير ألوانها وعلاماتها.
+    // 11 الواسطية، 12 الورقات، 13 عنوان الحكم، 14 الرحبية، 15 الطحاوية،
+    // 16 بلوغ المرام، 17 زاد المستقنع، 18 ألفية ابن مالك.
+    // فهارس الكتب السابقة ثابتة حتى لا تتغير ألوانها وعلاماتها.
     private static final String[] BOOK_TITLES = {
             "الأربعون النووية", "الأصول الثلاثة وأدلتها", "كتاب التوحيد",
             "القواعد الأربع", "نواقض الإسلام", "تحفة الأطفال والغلمان",
             "شروط الصلاة وأركانها وواجباتها", "الأذكار والآداب",
             "منظومة البيقوني", "منظومة الإلبيري", "المقدمة الآجرومية",
-            "العقيدة الواسطية"};
+            "العقيدة الواسطية", "الورقات", "عنوان الحكم",
+            "المنظومة الرحبية", "العقيدة الطحاوية", "بلوغ المرام",
+            "زاد المستقنع", "ألفية ابن مالك"};
     private static final String[] BOOK_AUTHORS = {
             "للإمام النووي رحمه الله",
             "للإمام محمد بن عبد الوهاب رحمه الله",
@@ -101,10 +110,18 @@ public class MainActivity extends Activity {
             "في مصطلح الحديث — لعمر بن محمد البيقوني رحمه الله",
             "تائية في الزهد والوعظ — لأبي إسحاق الإلبيري رحمه الله",
             "في النحو — لابن آجروم الصنهاجي رحمه الله",
-            "لشيخ الإسلام ابن تيمية رحمه الله"};
+            "لشيخ الإسلام ابن تيمية رحمه الله",
+            "في أصول الفقه — لإمام الحرمين الجويني رحمه الله",
+            "منظومة في الحكم والآداب — لأبي الفتح البستي رحمه الله",
+            "في علم الفرائض — لمحمد بن علي الرحبي رحمه الله",
+            "لأبي جعفر الطحاوي رحمه الله",
+            "من أدلة الأحكام — للحافظ ابن حجر العسقلاني رحمه الله",
+            "في اختصار المقنع — لشرف الدين الحجاوي رحمه الله",
+            "الخلاصة في النحو — لابن مالك رحمه الله"};
     private static final String[] BOOK_UNITS = {
             "الحديث", "القسم", "الباب", "القسم", "القسم", "الباب", "القسم",
-            "الباب", "القسم", "القسم", "الباب", "القسم"};
+            "الباب", "القسم", "القسم", "الباب", "القسم",
+            "القسم", "القسم", "الباب", "القسم", "الحديث", "الباب", "الباب"};
     // ذيل سطر وصف قائمة الكتاب بعد عدد أقسامه، لكل كتاب مؤلفه.
     private static final String[] BOOK_SUBTITLE_TAILS = {
             " حديثًا للإمام النووي رحمه الله، مع صوت لكل حديث",
@@ -118,12 +135,21 @@ public class MainActivity extends Activity {
             " أقسام في مصطلح الحديث للبيقوني رحمه الله",
             " أقسام في الزهد والوعظ للإلبيري رحمه الله",
             " بابًا في النحو لابن آجروم رحمه الله",
-            " قسمًا في عقيدة أهل السنة لابن تيمية رحمه الله"};
+            " قسمًا في عقيدة أهل السنة لابن تيمية رحمه الله",
+            " قسمًا في أصول الفقه لإمام الحرمين الجويني رحمه الله",
+            " أقسام في الحكم والآداب لأبي الفتح البستي رحمه الله",
+            " بابًا في علم الفرائض للرحبي رحمه الله",
+            " قسمًا في عقيدة أهل السنة للطحاوي رحمه الله",
+            " حديثًا في أدلة الأحكام للحافظ ابن حجر رحمه الله",
+            " بابًا في الفقه الحنبلي للحجاوي رحمه الله",
+            " بابًا في النحو والصرف لابن مالك رحمه الله"};
     // lastIndex مفتاح الأربعين القديم يبقى كما هو حتى لا تضيع علامة سفيان.
     private static final String[] BOOK_LAST_KEYS = {
             "lastIndex", "last_usul", "last_tawhid", "last_qawaid",
             "last_nawaqid", "last_tuhfa", "last_shurut", "last_adhkar",
-            "last_bayquni", "last_ilbiri", "last_ajrumiyya", "last_wasitiyya"};
+            "last_bayquni", "last_ilbiri", "last_ajrumiyya", "last_wasitiyya",
+            "last_waraqat", "last_unwan", "last_rahbiyya", "last_tahawiyya",
+            "last_bulugh", "last_zad", "last_alfiyya"};
 
     // هوية لونية ثابتة لكل كتاب بترتيب فهرسه أعلاه، لا تتغير بترتيب عرضه:
     // تدرج غامق كغلاف كتاب (من الغامق إلى الأفتح)، ونص عاجي فوقه بتباين محسوب.
@@ -131,6 +157,9 @@ public class MainActivity extends Activity {
     // النواقض بنفسجي هادئ، التحفة فيروزي، شروط الصلاة نحاسي.
     // ألوان كتب 1.12 الخمسة من اللوحة الجاهزة: الأذكار زيتوني، البيقوني
     // أردوازي، الإلبيري برقوقي، الآجرومية نيلي، الواسطية أخضر غابي.
+    // ألوان كتب 1.15 السبعة: الورقات بترولي، عنوان الحكم وردي غامق،
+    // الرحبية بنفسجي مزرق، الطحاوية برونزي، بلوغ المرام قرمزي،
+    // زاد المستقنع أخضر مريمي، الألفية أخضر مزرق، لا يشبه أيٌّ منها جاره.
     private static final int[][] BOOK_COLORS = {
             {Color.rgb(8, 77, 55),   Color.rgb(11, 92, 69)},
             {Color.rgb(13, 47, 79),  Color.rgb(20, 74, 116)},
@@ -143,7 +172,14 @@ public class MainActivity extends Activity {
             {Color.rgb(52, 64, 78),  Color.rgb(72, 88, 106)},
             {Color.rgb(92, 34, 74),  Color.rgb(122, 48, 98)},
             {Color.rgb(38, 52, 112), Color.rgb(54, 72, 148)},
-            {Color.rgb(24, 84, 48),  Color.rgb(34, 110, 64)}};
+            {Color.rgb(24, 84, 48),  Color.rgb(34, 110, 64)},
+            {Color.rgb(0, 63, 92),   Color.rgb(0, 84, 120)},
+            {Color.rgb(96, 28, 52),  Color.rgb(124, 40, 70)},
+            {Color.rgb(46, 36, 110), Color.rgb(64, 52, 142)},
+            {Color.rgb(84, 58, 20),  Color.rgb(110, 78, 28)},
+            {Color.rgb(120, 16, 32), Color.rgb(150, 28, 46)},
+            {Color.rgb(52, 74, 36),  Color.rgb(72, 98, 48)},
+            {Color.rgb(0, 88, 76),   Color.rgb(0, 112, 96)}};
     // نصوص فوق بطاقات الكتب الملونة
     private static final int ON_BOOK = Color.rgb(247, 243, 227);
     private static final int ON_BOOK_DESC = Color.rgb(236, 231, 215);
@@ -154,6 +190,12 @@ public class MainActivity extends Activity {
     private boolean night;
     private float fontSize;
     private int screen = 0; // 0 مكتبة، 1 قائمة، 2 قراءة، 3 مفضلة
+    // سقف الصفوف المبنية في القائمة دفعة واحدة حتى لا يتجمد كتاب كبير
+    // كبلوغ المرام، وزر «عرض المزيد» يرفعه. وذاكرة نصوص مطبّعة للبحث.
+    private int listLimit = 100;
+    private final Handler searchHandler = new Handler(Looper.getMainLooper());
+    private Runnable pendingSearch;
+    private final Map<Integer, String[]> normalizedCache = new HashMap<Integer, String[]>();
     private int book = 0;
     private int current = 0;
     private String query = "";
@@ -342,7 +384,14 @@ public class MainActivity extends Activity {
             case 8: return Books.BAYQUNI;
             case 9: return Books.ILBIRI;
             case 10: return Books.AJRUMIYYA;
-            default: return Books.WASITIYYA;
+            case 11: return Books.WASITIYYA;
+            case 12: return Books.WARAQAT;
+            case 13: return Books.UNWAN;
+            case 14: return Books.RAHBIYYA;
+            case 15: return Books.TAHAWIYYA;
+            case 16: return Books.BULUGH;
+            case 17: return Books.ZAD;
+            default: return Books.ALFIYYA;
         }
     }
 
@@ -627,13 +676,40 @@ public class MainActivity extends Activity {
                         "عقيدة أهل السنة والجماعة في الإيمان بالله وأسمائه وصفاته والملائكة والكتب والرسل واليوم الآخر والقدر، في "
                                 + arNum(bookCount(11)) + " قسمًا مشكولة كاملة."),
                 lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(12,
+                        "متن مختصر في أصول الفقه: أقسام الكلام والأمر والنهي والعام والخاص والإجماع والأخبار والقياس والاجتهاد، في "
+                                + arNum(bookCount(12)) + " قسمًا مشكولة كاملة، وهو من المستوى الرابع."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(13,
+                        "منظومة نونية في الحكم والآداب وتهذيب النفس وحسن الخلق، بأبياتها مشكولة كاملة، وهي من المستوى الرابع."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(14,
+                        "منظومة في علم الفرائض: أسباب الميراث والوارثون والفروض والتعصيب والحجب وتصحيح المسائل، في "
+                                + arNum(bookCount(14)) + " بابًا بأبياتها مشكولة كاملة، وهي من المستوى الرابع."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(15,
+                        "عقيدة أهل السنة والجماعة على مذهب أبي حنيفة وصاحبيه في التوحيد والصفات والإيمان والقدر والصحابة، في "
+                                + arNum(bookCount(15)) + " قسمًا مشكولة كاملة، وهي من المستوى الرابع."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(16,
+                        "أحاديث الأحكام مرتبة على أبواب الفقه مع بيان من أخرجها، وهي "
+                                + arNum(bookCount(16) - 1) + " حديثًا بمقدمة المؤلف مشكولة كاملة، وهو من المستوى الخامس."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(17,
+                        "متن في الفقه الحنبلي مختصر من المقنع: من كتاب الطهارة إلى كتاب الإقرار، في "
+                                + arNum(bookCount(17)) + " بابًا وفصلًا مشكولة كاملة، وهو من المستوى الخامس."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+        root.addView(bookCard(18,
+                        "الخلاصة في النحو والصرف منظومة في ألف بيت وبيتين: من الكلام وما يتألف منه إلى الإدغام، في "
+                                + arNum(bookCount(18)) + " بابًا بأبياتها مشكولة كاملة، وهي من المستوى الخامس."),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
         LinearLayout m = cardBox(soonBg, border);
         GradientDrawable dash = round(soonBg, 0, 18);
         dash.setStroke(dp(1), mixColor(border, gold, 0.4f), dp(6), dp(4));
         m.setBackground(dash);
         m.addView(text("سلسلة متون مختصرة مرتبة بمستويات متدرجة في العقيدة والحديث والفقه والنحو وغيرها، يحفظها طالب العلم مستوى بعد مستوى.",
                 17, soonInk, amiri, Gravity.RIGHT));
-        m.addView(text("المفعّل الآن اثنا عشر كتابًا من اثنين وعشرين: الأذكار والآداب، والأصول الثلاثة، والقواعد الأربع، ونواقض الإسلام، والأربعون النووية، وتحفة الأطفال، وشروط الصلاة، وكتاب التوحيد، ومنظومة البيقوني، ومنظومة الإلبيري، والمقدمة الآجرومية، والعقيدة الواسطية، وكلها مشكولة. وبقية متون السلسلة بمستوياتها جميعًا تأتي في المراحل التالية إن شاء الله.",
+        m.addView(text("المفعّل الآن تسعة عشر كتابًا من اثنين وعشرين: التمهيدي والمستويات الأول والثاني والثالث والرابع والخامس كاملة، وكلها مشكولة. وبقي المستوى السادس وحده يأتي في مرحلة تالية إن شاء الله.",
                 17, soonInk, amiriBold, Gravity.RIGHT),
                 lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 6));
         root.addView(m, lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
@@ -713,6 +789,7 @@ public class MainActivity extends Activity {
     // ---------- قائمة الكتاب والبحث والمفضلة ----------
     private void showList(final int b, final boolean favOnly) {
         stopAudio();
+        listLimit = 100;
         book = b;
         screen = favOnly ? 3 : 1; palette();
         LinearLayout root = column(16);
@@ -720,6 +797,8 @@ public class MainActivity extends Activity {
         if (favOnly) subtitle = "الأحاديث التي اخترتها مفضلة، اضغط حديثًا لقراءته";
         else if (b == 2) subtitle = "مدخل و" + arNum(bookCount(2) - 1)
                 + BOOK_SUBTITLE_TAILS[2];
+        else if (b == 16) subtitle = "مقدمة و" + arNum(bookCount(16) - 1)
+                + BOOK_SUBTITLE_TAILS[16];
         else subtitle = arNum(bookCount(b)) + BOOK_SUBTITLE_TAILS[b];
         root.addView(header(favOnly ? "أحاديثي المفضلة" : BOOK_TITLES[b], subtitle, false, b));
 
@@ -765,7 +844,17 @@ public class MainActivity extends Activity {
             search.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int a, int bb, int c) { }
                 @Override public void onTextChanged(CharSequence s, int a, int bb, int c) {
-                    query = s.toString(); fillList(list, b, false);
+                    query = s.toString();
+                    // تأخير البحث حتى يتوقف عن الكتابة، فلا يعاد بناء
+                    // القائمة مع كل حرف في كتاب فيه ألف وستمئة حديث.
+                    if (pendingSearch != null) searchHandler.removeCallbacks(pendingSearch);
+                    pendingSearch = new Runnable() {
+                        @Override public void run() {
+                            listLimit = 100;
+                            fillList(list, b, false);
+                        }
+                    };
+                    searchHandler.postDelayed(pendingSearch, 300);
                 }
                 @Override public void afterTextChanged(Editable s) { }
             });
@@ -777,17 +866,34 @@ public class MainActivity extends Activity {
         frame(root);
     }
 
-    private void fillList(LinearLayout list, final int b, boolean favOnly) {
+    /** نصوص الكتاب مطبّعة للبحث مرة واحدة ثم من الذاكرة. */
+    private String[] normalizedOf(int b) {
+        String[] cached = normalizedCache.get(b);
+        if (cached != null) return cached;
+        int n = bookCount(b);
+        String[] arr = new String[n];
+        for (int i = 0; i < n; i++) {
+            arr[i] = normalize(sectionTitle(b, i) + " " + sectionText(b, i)
+                    + " " + sectionDesc(b, i));
+        }
+        normalizedCache.put(b, arr);
+        return arr;
+    }
+
+    private void fillList(final LinearLayout list, final int b, final boolean favOnly) {
         list.removeAllViews();
         String q = normalize(query.trim());
         Set<Integer> favSet = favs();
+        String[] norm = (!favOnly && q.length() > 0) ? normalizedOf(b) : null;
         int shown = 0;
+        int matched = 0;
         for (int i = 0; i < bookCount(b); i++) {
             if (favOnly && !favSet.contains(i)) continue;
+            if (norm != null && !norm[i].contains(q)) continue;
+            matched++;
+            if (shown >= listLimit) continue;
             String title = sectionTitle(b, i);
             String body = sectionText(b, i);
-            if (!favOnly && q.length() > 0
-                    && !normalize(title + " " + body + " " + sectionDesc(b, i)).contains(q)) continue;
             shown++;
             final int idx = i;
             LinearLayout rowCard = new LinearLayout(this);
@@ -828,6 +934,8 @@ public class MainActivity extends Activity {
             String sub;
             if (b == 0) sub = sectionDesc(b, i);
             else if (b == 2 && i == 0) sub = "مدخل الكتاب — اضغط للقراءة";
+            else if (b == 16 && i == 0) sub = "مقدمة المؤلف — اضغط للقراءة";
+            else if (b == 16) sub = "الحديث " + arNum(i) + " من " + arNum(bookCount(b) - 1) + " — اضغط للقراءة";
             else if (b == 2) sub = "الباب " + arNum(i) + " من " + arNum(bookCount(b) - 1) + " — اضغط للقراءة";
             else sub = BOOK_UNITS[b] + " " + arNum(i + 1) + " من " + arNum(bookCount(b)) + " — اضغط للقراءة";
             TextView rowSrc = text(sub, b == 0 ? 17 : 15, muted, b == 0 ? scheh : amiri, Gravity.RIGHT);
@@ -845,6 +953,22 @@ public class MainActivity extends Activity {
             });
             list.addView(rowCard, lp(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 10));
+        }
+        if (matched > shown) {
+            TextView moreNote = text("يظهر الآن " + arNum(shown) + " من " + arNum(matched)
+                            + (q.length() > 0 ? " مما يطابق بحثك" : "")
+                            + "، اضغط الزر لعرض المزيد أو ابحث بكلمة.",
+                    16, muted, amiri, Gravity.CENTER);
+            list.addView(moreNote, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 16));
+            Button more = button("عرض المزيد", bookDeep(b), Color.WHITE, 19);
+            more.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    listLimit += 200;
+                    fillList(list, b, favOnly);
+                }
+            });
+            list.addView(more, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(54), 10));
         }
         if (shown == 0) {
             TextView none = text(favOnly
@@ -908,6 +1032,8 @@ public class MainActivity extends Activity {
         String headSub;
         if (b == 0) headSub = "من الأربعين النووية — " + arNum(idx + 1) + " من " + arNum(total);
         else if (b == 2 && idx == 0) headSub = "مدخل الكتاب — " + sectionTitle(b, idx);
+        else if (b == 16 && idx == 0) headSub = "مقدمة المؤلف — " + sectionTitle(b, idx);
+        else if (b == 16) headSub = "الحديث " + arNum(idx) + " من " + arNum(total - 1) + " — " + sectionTitle(b, idx);
         else if (b == 2) headSub = "الباب " + arNum(idx) + " من " + arNum(total - 1) + " — " + sectionTitle(b, idx);
         else headSub = BOOK_UNITS[b] + " " + arNum(idx + 1) + " من " + arNum(total) + " — " + sectionTitle(b, idx);
         top.addView(header(headTitle, headSub, false, b));

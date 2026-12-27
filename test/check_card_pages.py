@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """اختبار تقسيم بطاقة الصورة (1.13): كل أحاديث الأربعين وأقسام الكتب
-الاثني عشر في النمط الواحد الفاتح — لا بطاقة بخط دون الحد الأدنى 62،
+التسعة عشر في النمط الواحد الفاتح — لا بطاقة بخط دون الحد الأدنى 62،
 ولا نص يضيع عند التقسيم (تتحقق منه دوال card_sample بتأكيداتها)."""
 import card_sample as cs
 
 assert cs.MIN_SIZE == 62
 total = 0
-for b in range(12):
+for b in range(19):
     n = 42 if b == 0 else len(cs.BOOKS[b])
     max_p = 0
     for idx in range(n):
