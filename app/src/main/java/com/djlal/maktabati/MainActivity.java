@@ -31,11 +31,13 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.ViewGroup;
 import android.view.View;
 import android.view.Window;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -57,7 +59,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-// مكتبتي الإسلامية 1.13 — بطاقة الصورة نمط واحد اعتمده سفيان من رسمة:
+// مكتبتي الإسلامية 1.14 — بطاقة تحديث عند فتح البرنامج كما في مصحف
+// سفيان ومواقيت الصلاة: فحص update.json في مستودعه عند كل فتح، وإن
+// وُجدت نسخة أحدث انبثقت بطاقة بأسلوب البرنامج بزر «حدّث الآن» ينزّل
+// النسخة داخله بتقدّم 0-100% وزر إيقاف ثم شاشة تثبيت أندرويد، و«لاحقًا»
+// يخفيها حتى الفتح التالي. دون إنترنت يفتح عاديًا بصمت. و1.13: بطاقة
+// الصورة نمط واحد اعتمده سفيان من رسمة:
 // خلفية فاتحة سادة من لون الكتاب، حواف صغيرة في الزوايا الأربع فقط،
 // وخط أكبر لا ينزل عن 62 والطويل يُقسّم بطاقات مرقمة. حُذف نمطا الإطار
 // المزخرف ولون الكتاب الغامق ومبدّلهما. وبطاقة نص القراءة حشوتها صغيرة
@@ -70,7 +77,8 @@ import java.util.Set;
 // والآداب ومتون المستوى الثالث الأربعة)،
 // وصوت الأربعين (نسخة الحواشي) بقراءة عبد الحميد بن عبد الله القريو من موقع
 // الشيخ د. عبد المحسن القاسم الرسمي: تشغيل مباشر من رابط المصدر وتنزيل داخلي
-// للاستماع دون إنترنت، دون إعادة توزيع الملفات. إذن الإنترنت لهذا وحده.
+// للاستماع دون إنترنت، دون إعادة توزيع الملفات. إذن الإنترنت لهذا
+// ولفحص التحديث وتنزيله، وإذن طلب التثبيت لشاشة تثبيت النسخة الجديدة.
 public class MainActivity extends Activity {
     // الكتب: 0 الأربعون، 1 الأصول، 2 التوحيد، 3 القواعد، 4 النواقض، 5 التحفة،
     // 6 شروط الصلاة، 7 الأذكار والآداب، 8 البيقوني، 9 الإلبيري، 10 الآجرومية،
@@ -402,6 +410,7 @@ public class MainActivity extends Activity {
         scheh = Typeface.createFromAsset(getAssets(), "fonts/ScheherazadeNew-Medium.ttf");
         installCrashReporter();
         showHome();
+        maybeCheckUpdates();
     }
 
     private void installCrashReporter() {
@@ -628,6 +637,30 @@ public class MainActivity extends Activity {
                 17, soonInk, amiriBold, Gravity.RIGHT),
                 lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 6));
         root.addView(m, lp(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 12));
+
+        // نسختك الحالية وفحص يدوي للتحديثات أسفل المكتبة
+        LinearLayout verRow = new LinearLayout(this);
+        verRow.setOrientation(LinearLayout.HORIZONTAL);
+        verRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        verRow.setGravity(Gravity.CENTER_VERTICAL);
+        verRow.addView(text("نسختك الحالية " + currentVersionName(), 16,
+                        muted, amiriBold, Gravity.RIGHT),
+                new LinearLayout.LayoutParams(0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        final Button checkBtn = button("فحص التحديثات",
+                mixColor(card, emerald, 0.20f), ink, 16);
+        checkBtn.setMinHeight(dp(44));
+        checkBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                checkUpdatesManually(checkBtn);
+            }
+        });
+        LinearLayout.LayoutParams cbLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
+        cbLp.setMarginStart(dp(10));
+        verRow.addView(checkBtn, cbLp);
+        root.addView(verRow, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 16));
 
         frame(root);
     }
@@ -1886,6 +1919,505 @@ public class MainActivity extends Activity {
                         : "لا صوت منزّل عندك لحذفه.",
                 Toast.LENGTH_SHORT).show();
         showReader(0, idx);
+    }
+
+    // ---------- بطاقة التحديث عند الفتح (1.14، نمط مواقيت الصلاة) ----------
+
+    private final Handler uiHandler = new Handler(Looper.getMainLooper());
+    private boolean updateCheckedThisOpen = false;
+    private AlertDialog updateDialog, dlDialog;
+    private TextView dlTitle, dlPercent, dlSize, dlMsg;
+    private ProgressBar dlBar;
+    private Button dlPrimary, dlSecondary;
+    private UpdateChecker.Info dlInfo;
+    private UpdateDownloader.CancelFlag dlCancel;
+    private boolean dlDownloading = false;
+    private File pendingInstallFile;
+
+    private int currentVersionCode() {
+        try {
+            android.content.pm.PackageInfo pi =
+                    getPackageManager().getPackageInfo(getPackageName(), 0);
+            return Build.VERSION.SDK_INT >= 28
+                    ? (int) pi.getLongVersionCode() : pi.versionCode;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    private String currentVersionName() {
+        try {
+            String n = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName;
+            return n == null ? "" : n;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private void toast(String s) {
+        Toast.makeText(this, s, Toast.LENGTH_LONG).show();
+    }
+
+    /**
+     * فحص عند كل فتح للبرنامج دون قيد يومي: إن وُجدت نسخة أحدث
+     * انبثقت بطاقة التحديث، و«لاحقًا» يخفيها حتى الفتح التالي.
+     * غياب الإنترنت أو فشل الفحص صامت لا يعيق الفتح ولا القراءة،
+     * والفحص مرة واحدة في الفتحة الواحدة فلا إزعاج متكرر.
+     */
+    private void maybeCheckUpdates() {
+        if (updateCheckedThisOpen) return;
+        updateCheckedThisOpen = true;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final UpdateChecker.Info info = UpdateChecker.fetch();
+                if (UpdateChecker.isNewer(info, currentVersionCode())) {
+                    uiHandler.post(new Runnable() {
+                        @Override public void run() { showUpdateCard(info); }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    /** فحص يدوي من أسفل المكتبة يخبر بالنتيجة دائمًا. */
+    private void checkUpdatesManually(final Button btn) {
+        btn.setEnabled(false);
+        btn.setText("جارٍ الفحص…");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final UpdateChecker.Info info = UpdateChecker.fetch();
+                uiHandler.post(new Runnable() {
+                    @Override public void run() {
+                        btn.setEnabled(true);
+                        btn.setText("فحص التحديثات");
+                        if (isFinishing() || isDestroyed()) return;
+                        if (info == null) {
+                            toast("تعذّر فحص التحديثات؛ تحقق من الإنترنت وحاول مرة أخرى");
+                        } else if (UpdateChecker.isNewer(info, currentVersionCode())) {
+                            showUpdateCard(info);
+                        } else {
+                            toast("أنت على أحدث نسخة (" + currentVersionName() + ")");
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /**
+     * بطاقة التحديث بأسلوب البرنامج: عنوان وشارة نسخة وملاحظات
+     * قصيرة في منطقة تمرير بسقف، وزرا «حدّث الآن» و«لاحقًا»
+     * ثابتان أسفلها خارج التمرير فلا تغطيهما الكتابة مهما طالت.
+     */
+    private void showUpdateCard(final UpdateChecker.Info info) {
+        if (isFinishing() || isDestroyed()) return;
+        if (updateDialog != null && updateDialog.isShowing()) return;
+        if (dlDialog != null && dlDialog.isShowing()) return;
+        palette();
+        LinearLayout c = column(20);
+        c.setBackground(round(card, gold, 22));
+        c.setElevation(dp(6));
+        c.addView(text("توجد نسخة جديدة", 25, night ? gold : emerald,
+                amiriBold, Gravity.CENTER_HORIZONTAL));
+        TextView pill = text("النسخة " + info.versionName, 18,
+                Color.rgb(247, 243, 227), amiriBold, Gravity.CENTER_HORIZONTAL);
+        pill.setBackground(round(emerald, 0, 20));
+        pill.setPadding(dp(20), dp(5), dp(20), dp(7));
+        LinearLayout pillRow = new LinearLayout(this);
+        pillRow.setOrientation(LinearLayout.HORIZONTAL);
+        pillRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        pillRow.setGravity(Gravity.CENTER_HORIZONTAL);
+        pillRow.addView(pill, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        c.addView(pillRow, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 10));
+        String notes = info.notes == null || info.notes.isEmpty()
+                ? "تحسينات وإصلاحات في هذه النسخة." : info.notes;
+        ScrollView notesScroll = new ScrollView(this);
+        notesScroll.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        notesScroll.addView(text(notes, 18, ink, amiri, Gravity.RIGHT),
+                new ScrollView.LayoutParams(
+                        ScrollView.LayoutParams.MATCH_PARENT,
+                        ScrollView.LayoutParams.WRAP_CONTENT));
+        // سقف ارتفاع الملاحظات حتى يبقى الزرّان ظاهرين دائمًا
+        int notesMax = Math.min(dp(180),
+                (int) (getResources().getDisplayMetrics().heightPixels * 0.30f));
+        c.addView(notesScroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, notesMax));
+        ((LinearLayout.LayoutParams) notesScroll.getLayoutParams()).topMargin = dp(12);
+        c.addView(text("نسختك الحالية " + currentVersionName()
+                        + ". اضغط «حدّث الآن» فتُنزَّل النسخة داخل البرنامج "
+                        + "نفسه بتقدّم من 0 إلى 100%، ثم تفتح شاشة تثبيت "
+                        + "أندرويد لتؤكد بنفسك، وتبقى علامات إكمالك "
+                        + "ومفضلتك وصوتك المنزّل وإعداداتك كما هي.",
+                15, muted, amiri, Gravity.RIGHT),
+                lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 10));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        Button now = button("حدّث الآن", emerald, Color.WHITE, 19);
+        now.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (!UpdateChecker.isSafeApkUrl(info.apkUrl)) {
+                    toast("رابط التحديث غير صالح");
+                    return;
+                }
+                if (updateDialog != null) updateDialog.dismiss();
+                startUpdateDownload(info);
+            }
+        });
+        Button later = button("لاحقًا", soonBg, ink, 19);
+        later.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (updateDialog != null) updateDialog.dismiss();
+            }
+        });
+        row.addView(now, new LinearLayout.LayoutParams(0, dp(54), 1.3f));
+        row.addView(later, weightLp(10, 54));
+        c.addView(row, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 16));
+        updateDialog = new AlertDialog.Builder(this).setView(c).create();
+        updateDialog.show();
+        if (updateDialog.getWindow() != null) {
+            updateDialog.getWindow().setBackgroundDrawable(
+                    new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            updateDialog.getWindow().setLayout(
+                    (int) (getResources().getDisplayMetrics().widthPixels * 0.88f),
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
+    /** بدء تنزيل النسخة الجديدة داخل البرنامج بمربع تقدّم وزر إيقاف. */
+    private void startUpdateDownload(UpdateChecker.Info info) {
+        if (isFinishing() || isDestroyed()) return;
+        if (dlDialog != null && dlDialog.isShowing()) return;
+        dlInfo = info;
+        pendingInstallFile = null;
+        showDownloadDialog(info);
+        runUpdateDownload(info);
+    }
+
+    private void runUpdateDownload(final UpdateChecker.Info info) {
+        File dir = UpdateFileProvider.updatesDir(this);
+        final File dest = new File(dir, "update-" + info.versionCode + ".apk");
+        File part = new File(dir, "update-" + info.versionCode + ".apk.part");
+        cleanOldUpdateFiles(dir, info.versionCode);
+        dlCancel = new UpdateDownloader.CancelFlag();
+        final UpdateDownloader.CancelFlag cancel = dlCancel;
+        dlDownloading = true;
+        setDownloadStateDownloading(info);
+        new Thread(new Runnable() {
+            @Override public void run() {
+                final UpdateDownloader.Result result = UpdateDownloader.download(
+                        info.apkUrl,
+                        new File(UpdateFileProvider.updatesDir(MainActivity.this),
+                                "update-" + info.versionCode + ".apk.part"),
+                        dest, info.apkSize, info.apkSha256,
+                        new UpdateDownloader.Listener() {
+                            @Override public void onProgress(final long d, final long t) {
+                                uiHandler.post(new Runnable() {
+                                    @Override public void run() {
+                                        updateDownloadProgress(d, t);
+                                    }
+                                });
+                            }
+                        }, cancel);
+                uiHandler.post(new Runnable() {
+                    @Override public void run() {
+                        dlDownloading = false;
+                        if (isFinishing() || isDestroyed()) return;
+                        if (dlDialog == null || !dlDialog.isShowing()) return;
+                        if (result.ok()) {
+                            updateDownloadProgress(result.downloaded, result.total);
+                            onUpdateDownloaded(dest);
+                        } else if (result.status
+                                == UpdateDownloader.Status.CANCELLED) {
+                            dlDialog.dismiss();
+                            toast("أُوقف تنزيل النسخة الجديدة؛ ما نُزّل محفوظ "
+                                    + "وسيُستأنف من حيث توقف إن حاولت مرة أخرى");
+                        } else {
+                            setDownloadStateError(result.status);
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** حذف ملفات تحديثات أقدم حتى لا تتراكم في مساحة البرنامج. */
+    private void cleanOldUpdateFiles(File dir, int keepVersionCode) {
+        try {
+            File[] files = dir.listFiles();
+            if (files == null) return;
+            String keep = "update-" + keepVersionCode + ".apk";
+            for (File f : files) {
+                String n = f.getName();
+                if (n.startsWith("update-") && !n.equals(keep)
+                        && !n.equals(keep + ".part"))
+                    f.delete();
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    /** مربع التنزيل الصغير بأسلوب البرنامج: نسبة وشريط وحجم وزر إيقاف. */
+    private void showDownloadDialog(UpdateChecker.Info info) {
+        palette();
+        LinearLayout c = column(20);
+        c.setBackground(round(card, gold, 22));
+        c.setElevation(dp(6));
+        dlTitle = text("جارٍ تنزيل النسخة الجديدة " + info.versionName, 22,
+                night ? gold : emerald, amiriBold, Gravity.CENTER_HORIZONTAL);
+        c.addView(dlTitle);
+        dlPercent = text("0%", 36, night ? gold : emerald, amiriBold,
+                Gravity.CENTER_HORIZONTAL);
+        c.addView(dlPercent, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 8));
+        dlBar = new ProgressBar(this, null,
+                android.R.attr.progressBarStyleHorizontal);
+        dlBar.setMax(1000);
+        dlBar.setProgress(0);
+        GradientDrawable track = new GradientDrawable();
+        track.setColor(trackBg);
+        track.setCornerRadius(dp(8));
+        GradientDrawable fill = new GradientDrawable(
+                GradientDrawable.Orientation.RIGHT_LEFT,
+                new int[]{emerald, gold});
+        fill.setCornerRadius(dp(8));
+        android.graphics.drawable.LayerDrawable layers =
+                new android.graphics.drawable.LayerDrawable(
+                        new android.graphics.drawable.Drawable[]{track,
+                                new android.graphics.drawable.ClipDrawable(fill,
+                                        Gravity.RIGHT,
+                                        android.graphics.drawable.ClipDrawable.HORIZONTAL)});
+        layers.setId(0, android.R.id.background);
+        layers.setId(1, android.R.id.progress);
+        dlBar.setProgressDrawable(layers);
+        c.addView(dlBar, lp(LinearLayout.LayoutParams.MATCH_PARENT, dp(14), 8));
+        dlSize = text(UpdateDownloader.formatProgress(0, info.apkSize), 16,
+                ink, amiri, Gravity.CENTER_HORIZONTAL);
+        c.addView(dlSize, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 8));
+        dlMsg = text("يبقى البرنامج مفتوحًا كما هو؛ عند الاكتمال تفتح "
+                        + "شاشة التثبيت وتبقى علاماتك ومفضلتك وإعداداتك.",
+                15, muted, amiri, Gravity.CENTER_HORIZONTAL);
+        c.addView(dlMsg, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 6));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        dlPrimary = button("", emerald, Color.WHITE, 18);
+        dlSecondary = button("إيقاف", soonBg, ink, 18);
+        row.addView(dlPrimary, new LinearLayout.LayoutParams(0, dp(54), 1.3f));
+        row.addView(dlSecondary, weightLp(10, 54));
+        c.addView(row, lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 16));
+        dlDialog = new AlertDialog.Builder(this).setView(c).create();
+        // أثناء التنزيل لا يُغلق المربع باللمس خارجه ولا بزر الرجوع؛
+        // الإيقاف بزرّه الواضح وحده
+        dlDialog.setCancelable(false);
+        dlDialog.setCanceledOnTouchOutside(false);
+        dlDialog.show();
+        if (dlDialog.getWindow() != null) {
+            dlDialog.getWindow().setBackgroundDrawable(
+                    new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            dlDialog.getWindow().setLayout(
+                    (int) (getResources().getDisplayMetrics().widthPixels * 0.88f),
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+    }
+
+    private void setDownloadStateDownloading(UpdateChecker.Info info) {
+        if (dlDialog == null) return;
+        dlDialog.setCancelable(false);
+        dlDialog.setCanceledOnTouchOutside(false);
+        dlTitle.setText("جارٍ تنزيل النسخة الجديدة " + info.versionName);
+        dlMsg.setText("يبقى البرنامج مفتوحًا كما هو؛ عند الاكتمال تفتح "
+                + "شاشة التثبيت وتبقى علاماتك ومفضلتك وإعداداتك.");
+        dlPrimary.setVisibility(View.GONE);
+        dlSecondary.setText("إيقاف");
+        dlSecondary.setVisibility(View.VISIBLE);
+        dlSecondary.setEnabled(true);
+        dlSecondary.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (dlCancel != null) dlCancel.cancel();
+                dlSecondary.setEnabled(false);
+                dlSecondary.setText("جارٍ الإيقاف…");
+            }
+        });
+    }
+
+    private void updateDownloadProgress(long downloaded, long total) {
+        if (dlBar == null || dlDialog == null || !dlDialog.isShowing()) return;
+        int pct = UpdateDownloader.percent(downloaded, total);
+        if (pct < 0) {
+            dlBar.setIndeterminate(true);
+            dlPercent.setText("…");
+        } else {
+            dlBar.setIndeterminate(false);
+            dlBar.setProgress(pct * 10);
+            dlPercent.setText(pct + "%");
+        }
+        dlSize.setText(UpdateDownloader.formatProgress(downloaded, total));
+    }
+
+    /** فشل التنزيل: رسالة عربية واضحة وزر إعادة يستأنف من الجزئي. */
+    private void setDownloadStateError(UpdateDownloader.Status status) {
+        dlDialog.setCancelable(true);
+        dlDialog.setCanceledOnTouchOutside(true);
+        dlTitle.setText("تعذّر تنزيل النسخة الجديدة");
+        String msg;
+        switch (status) {
+            case HASH_MISMATCH:
+            case SIZE_MISMATCH:
+            case INVALID_FILE:
+                msg = "وصل الملف ناقصًا أو تالفًا فحُذف حمايةً لك، ولم "
+                        + "يتغير شيء في برنامجك. اضغط «إعادة المحاولة» "
+                        + "لتنزيله من جديد.";
+                break;
+            case HTTP_ERROR:
+                msg = "ردّ خادم GitHub بخطأ أثناء التنزيل، ولم يتغير شيء "
+                        + "في برنامجك. تحقق من الإنترنت واضغط «إعادة المحاولة».";
+                break;
+            case INVALID_URL:
+                msg = "رابط التحديث غير صالح فلم يُنزَّل شيء.";
+                break;
+            default:
+                msg = "انقطع الاتصال أثناء التنزيل، ولم يتغير شيء في "
+                        + "برنامجك. ما نُزّل محفوظ، واضغط «إعادة المحاولة» "
+                        + "فيُستأنف من حيث توقف.";
+                break;
+        }
+        dlMsg.setText(msg);
+        dlPrimary.setText("إعادة المحاولة");
+        dlPrimary.setVisibility(View.VISIBLE);
+        dlPrimary.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (dlInfo != null) runUpdateDownload(dlInfo);
+            }
+        });
+        dlSecondary.setText("إغلاق");
+        dlSecondary.setEnabled(true);
+        dlSecondary.setVisibility(View.VISIBLE);
+        dlSecondary.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { dlDialog.dismiss(); }
+        });
+    }
+
+    /** اكتمل التنزيل والتحقق: شاشة التثبيت مباشرة أو سماح التثبيت أولًا. */
+    private void onUpdateDownloaded(final File apkFile) {
+        dlTitle.setText("اكتمل تنزيل النسخة الجديدة");
+        dlPercent.setText("100%");
+        dlBar.setIndeterminate(false);
+        dlBar.setProgress(1000);
+        if (canInstallPackages()) {
+            dlMsg.setText("جارٍ فتح شاشة التثبيت… اضغط «تثبيت» أو "
+                    + "«تحديث» فيها، وتبقى علاماتك ومفضلتك وإعداداتك كما هي.");
+            dlPrimary.setVisibility(View.GONE);
+            dlSecondary.setVisibility(View.GONE);
+            launchInstaller(apkFile);
+            return;
+        }
+        // أندرويد 8 فأحدث: سماح «تثبيت برامج غير معروفة» لهذا
+        // البرنامج وحده، يُمنح مرة واحدة من الإعدادات
+        pendingInstallFile = apkFile;
+        dlDialog.setCancelable(true);
+        dlDialog.setCanceledOnTouchOutside(true);
+        dlMsg.setText("اكتمل التنزيل والتحقق من الملف. حتى يسمح أندرويد "
+                + "بالتثبيت من داخل البرنامج: اضغط «فتح الإعدادات» ثم "
+                + "فعّل «السماح من هذا المصدر» لمكتبتي الإسلامية وارجع، "
+                + "وستفتح شاشة التثبيت مباشرة. هذا السماح لبرنامجك وحده "
+                + "ويُطلب مرة واحدة.");
+        dlPrimary.setText("فتح الإعدادات");
+        dlPrimary.setVisibility(View.VISIBLE);
+        dlPrimary.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openInstallSettings(); }
+        });
+        dlSecondary.setText("لاحقًا");
+        dlSecondary.setEnabled(true);
+        dlSecondary.setVisibility(View.VISIBLE);
+        dlSecondary.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                pendingInstallFile = null;
+                dlDialog.dismiss();
+                toast("النسخة الجديدة منزّلة ومحفوظة؛ اضغط «حدّث الآن» "
+                        + "مرة أخرى متى شئت لإكمال التثبيت");
+            }
+        });
+    }
+
+    /** هل يسمح أندرويد لهذا البرنامج بطلب تثبيت ملف منزَّل؟ */
+    private boolean canInstallPackages() {
+        return Build.VERSION.SDK_INT < 26
+                || getPackageManager().canRequestPackageInstalls();
+    }
+
+    private void openInstallSettings() {
+        try {
+            startActivity(new Intent(
+                    android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (Throwable t) {
+            try {
+                startActivity(new Intent(
+                        android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES));
+            } catch (Throwable t2) {
+                toast("تعذّر فتح إعدادات السماح بالتثبيت؛ افتح إعدادات "
+                        + "الهاتف ثم التطبيقات ثم مكتبتي الإسلامية وفعّل "
+                        + "«السماح من هذا المصدر»");
+            }
+        }
+    }
+
+    /** فتح شاشة تثبيت أندرويد للملف المنزَّل والمتحقق منه. */
+    private void launchInstaller(final File apkFile) {
+        try {
+            Intent in = new Intent(Intent.ACTION_VIEW);
+            in.setDataAndType(UpdateFileProvider.uriFor(apkFile),
+                    UpdateFileProvider.APK_MIME);
+            in.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(in);
+            if (dlDialog != null) dlDialog.dismiss();
+        } catch (Throwable t) {
+            if (dlDialog == null || !dlDialog.isShowing()) {
+                toast("تعذّر فتح شاشة التثبيت؛ النسخة منزّلة ومحفوظة، "
+                        + "حاول مرة أخرى من بطاقة التحديث");
+                return;
+            }
+            dlDialog.setCancelable(true);
+            dlDialog.setCanceledOnTouchOutside(true);
+            dlTitle.setText("تعذّر فتح شاشة التثبيت");
+            dlMsg.setText("النسخة الجديدة منزّلة ومتحقق منها ومحفوظة، "
+                    + "لكن شاشة التثبيت لم تُفتح. اضغط «تثبيت الآن» "
+                    + "للمحاولة مرة أخرى.");
+            dlPrimary.setText("تثبيت الآن");
+            dlPrimary.setVisibility(View.VISIBLE);
+            dlPrimary.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (canInstallPackages()) launchInstaller(apkFile);
+                    else onUpdateDownloaded(apkFile);
+                }
+            });
+            dlSecondary.setText("لاحقًا");
+            dlSecondary.setEnabled(true);
+            dlSecondary.setVisibility(View.VISIBLE);
+            dlSecondary.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { dlDialog.dismiss(); }
+            });
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        // الرجوع من إعدادات سماح التثبيت: إن مُنح السماح فُتحت
+        // شاشة التثبيت مباشرة للملف المنزَّل المحفوظ
+        if (pendingInstallFile != null && canInstallPackages()) {
+            File f = pendingInstallFile;
+            pendingInstallFile = null;
+            launchInstaller(f);
+        }
     }
 
     @Override protected void onPause() {

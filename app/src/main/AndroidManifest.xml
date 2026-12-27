@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.djlal.maktabati">
-    <!-- الإنترنت لصوت الأربعين النووية من مصدره الرسمي فقط: تشغيل مباشر وتنزيل داخل البرنامج -->
+    <!-- الإنترنت لصوت الأربعين النووية من مصدره الرسمي (تشغيل مباشر وتنزيل
+         داخل البرنامج) ولفحص تحديث البرنامج عند الفتح وتنزيل النسخة الجديدة -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- طلب تثبيت النسخة الجديدة المنزَّلة داخل البرنامج؛ التثبيت نفسه
+         بشاشة أندرويد وبضغط المستخدم، وسماح المصدر يُمنح مرة واحدة -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- حفظ بطاقة الصورة في المعرض على أندرويد 9 فأقدم فقط؛ الأحدث يحفظ دون إذن -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
@@ -18,6 +22,11 @@
         <!-- مشاركة بطاقات الصورة المرسومة داخل البرنامج، بإذن مؤقت عند المشاركة -->
         <provider android:name=".CardProvider"
             android:authorities="com.djlal.maktabati.cards"
+            android:exported="false" android:grantUriPermissions="true" />
+        <!-- ملف النسخة الجديدة المنزَّل داخل البرنامج لمثبّت أندرويد،
+             بإذن مؤقت عند التثبيت فقط -->
+        <provider android:name=".UpdateFileProvider"
+            android:authorities="com.djlal.maktabati.updateprovider"
             android:exported="false" android:grantUriPermissions="true" />
     </application>
 </manifest>
